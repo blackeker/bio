@@ -1,0 +1,261 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-base: #08080a;
+  --bg-surface: #0e0e13;
+  --bg-elevated: #14141c;
+  --text-primary: #f3f4f6;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+  --silver: #e5e7eb;
+  --silver-bright: #ffffff;
+  --silver-dim: #9ca3af;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-hover: rgba(255, 255, 255, 0.18);
+  --glass-bg: rgba(14, 14, 19, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.07);
+  --glass-blur: blur(16px);
+  --music-accent: 220, 230, 255;
+  --music-glow: rgba(220, 230, 255, 0.09);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-base);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Background Grid Pattern */
+.bg-grid {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 50px 50px;
+}
+
+/* Atmospheric Glow Orbs */
+.bg-blob-1 {
+  position: fixed;
+  top: -100px;
+  left: 8%;
+  width: 580px;
+  height: 580px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--music-glow, rgba(220, 230, 255, 0.09)) 0%, rgba(var(--music-accent, 220, 230, 255), 0.03) 45%, transparent 70%);
+  filter: blur(80px);
+  pointer-events: none;
+  z-index: 0;
+  animation: blobFloat 18s ease-in-out infinite alternate;
+  transition: background 1.5s ease-in-out;
+}
+
+.bg-blob-2 {
+  position: fixed;
+  bottom: -80px;
+  right: 5%;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--music-glow, rgba(180, 200, 240, 0.08)) 0%, rgba(var(--music-accent, 180, 200, 240), 0.02) 45%, transparent 70%);
+  filter: blur(85px);
+  pointer-events: none;
+  z-index: 0;
+  animation: blobFloat 22s ease-in-out infinite alternate-reverse;
+  transition: background 1.5s ease-in-out;
+}
+
+@keyframes blobFloat {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(30px, -30px) scale(1.08); }
+  100% { transform: translate(-25px, 25px) scale(0.94); }
+}
+
+/* Card Sheen & Interactive Spotlight */
+.card-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-shine::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: radial-gradient(
+    550px circle at var(--mouse-x, -500px) var(--mouse-y, -500px),
+    rgba(255, 255, 255, 0.06),
+    transparent 45%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Glass Card */
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: 1.5rem;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-card-hover:hover {
+  border-color: var(--border-hover);
+  background: rgba(22, 22, 30, 0.85);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.5);
+}
+
+/* Equalizer Bars */
+@keyframes bar0 { from { height: 4px; } to { height: 16px; } }
+@keyframes bar1 { from { height: 14px; } to { height: 6px; } }
+@keyframes bar2 { from { height: 6px; } to { height: 18px; } }
+@keyframes bar3 { from { height: 18px; } to { height: 8px; } }
+
+.music-bar-0 { animation: bar0 0.8s ease-in-out infinite alternate; }
+.music-bar-1 { animation: bar1 0.7s ease-in-out infinite alternate 0.15s; }
+.music-bar-2 { animation: bar2 0.9s ease-in-out infinite alternate 0.3s; }
+.music-bar-3 { animation: bar3 0.75s ease-in-out infinite alternate 0.1s; }
+
+/* Discord Nitro Name Styling Effects */
+@keyframes discord-prism-scroll {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.discord-name-prism {
+  background-size: 250% 250%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: discord-prism-scroll 4s ease infinite;
+}
+
+.discord-name-gradient {
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.discord-name-neon {
+  color: #fff;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.4));
+}
+
+/* Discord Exact Username Gradient & Glow */
+.discord-dns-font {
+  font-synthesis: none;
+}
+
+@keyframes gradientUsernameAnimation_e5de78 {
+  0% {
+    background-position: 0;
+  }
+  to {
+    background-position: 100px;
+  }
+}
+
+.discord-username-gradient {
+  background-image: linear-gradient(
+    to right,
+    var(--custom-gradient-color-1, #383838),
+    var(--custom-gradient-color-2, #a5a5a5),
+    var(--custom-gradient-color-3, #383838),
+    var(--custom-gradient-color-1, #383838)
+  ) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+  background-size: 100px auto;
+  position: relative;
+  z-index: 0;
+  display: inline-block;
+  animation: gradientUsernameAnimation_e5de78 2s linear infinite;
+  filter: drop-shadow(0 0 2px rgba(165, 165, 165, 0.45));
+}
+
+/* Discord Exact Clan Tag (Sunucu Etiketi) */
+.chipletContainerInner__10651 {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 4px;
+  display: inline-flex;
+  line-height: 16px !important;
+  padding: 0 4px;
+  position: relative;
+  user-select: none;
+  vertical-align: middle;
+}
+
+.chipletContainerInner__10651:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.badge__10651 {
+  margin-inline-end: 3px;
+  user-select: none;
+  vertical-align: middle;
+}
+
+.tagText__10651 {
+  text-indent: 0;
+  user-select: none;
+  font-family: 'gg sans', 'Noto Sans', sans-serif;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 16px;
+}
+
