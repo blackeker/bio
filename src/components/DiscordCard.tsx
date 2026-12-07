@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Image from "next/image";
 import { bioConfig } from "@/config/bio";
 import { FormattedDisplayNameStyles, CustomGradientColors } from "@/lib/discord";
@@ -139,7 +139,12 @@ export const DiscordCard: React.FC = () => {
   const cardRef = useTilt<HTMLDivElement>({ maxTilt: 6, scale: 1.01 });
   const { presence } = useDiscord();
   const [copied, setCopied] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const discordUserId = bioConfig.discordUserId;
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [presence.avatarUrl]);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(bioConfig.discordUsername);
@@ -271,12 +276,19 @@ export const DiscordCard: React.FC = () => {
           <div className="flex items-center gap-3.5">
             <div className="relative shrink-0">
               <div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-[#0e0e13] bg-zinc-900 relative shadow-xl">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={presence.avatarUrl}
-                  alt="Discord Avatar"
-                  className="w-full h-full object-cover"
-                />
+                {avatarFailed ? (
+                  <div className="avatar-fallback w-full h-full flex items-center justify-center">
+                    <span className="text-xl font-bold tracking-[-0.08em] text-white">BK</span>
+                  </div>
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={presence.avatarUrl}
+                    alt="Discord Avatar"
+                    onError={() => setAvatarFailed(true)}
+                    className="w-full h-full object-cover"
+                  />
+                )}
               </div>
               {/* Online Status Pip */}
               <span

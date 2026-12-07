@@ -97,7 +97,7 @@ export const GitHubSection: React.FC = () => {
   return (
     <div
       ref={cardRef}
-      className="glass-card card-shine p-5 sm:p-6 flex flex-col gap-5 select-none transition-all duration-300 border border-white/10"
+      className="glass-card card-shine p-5 sm:p-6 flex flex-col gap-5 select-none transition-all duration-300 border border-white/[0.08]"
     >
       {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-white/5">
@@ -183,7 +183,7 @@ export const GitHubSection: React.FC = () => {
               rel="noopener noreferrer"
               onMouseEnter={() => soundEffects.hover()}
               onClick={() => soundEffects.click()}
-              className="p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 hover:border-white/15 transition-all group flex flex-col justify-between gap-2"
+              className="glass-card-hover p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 hover:border-violet-300/20 transition-all duration-200 group flex flex-col justify-between gap-2"
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-xs font-semibold text-zinc-200 group-hover:text-emerald-300 transition-colors font-mono truncate">

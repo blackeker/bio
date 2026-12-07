@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "caniuse-lite": "1.0.30001809",
-    "caniuse-lite": "1.0.30001782",
     "canvas-confetti": "^1.9.4",
     "framer-motion": "^13.4.1",
     "lucide-react": "^1.47.0",

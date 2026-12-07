@@ -49,7 +49,7 @@ export const ProjectsSection: React.FC = () => {
     <div className="flex flex-col gap-4">
       {/* Language Breakdown Bar */}
       {languages.length > 0 && (
-        <div className="glass-card card-shine p-4 space-y-2.5">
+        <div className="glass-card glass-card-hover card-shine p-4 space-y-2.5">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span className="font-semibold uppercase tracking-wider text-[11px]">GitHub Dil Dağılımı</span>
             <span className="font-mono text-[10px] text-zinc-500">Açık Kaynak Kodlar</span>
@@ -87,7 +87,7 @@ export const ProjectsSection: React.FC = () => {
       )}
 
       {/* Featured Repos */}
-      <div className="glass-card card-shine p-5 space-y-3">
+      <div className="glass-card glass-card-hover card-shine p-5 space-y-3">
         <div className="flex items-center justify-between pb-3 border-b border-white/5">
           <div className="flex items-center gap-2">
             <FolderGit2 className="w-4 h-4 text-zinc-400" />
@@ -116,7 +116,7 @@ export const ProjectsSection: React.FC = () => {
                 href={repo.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 hover:border-white/15 transition-all flex flex-col justify-between"
+                className="group p-3.5 rounded-xl bg-white/[0.025] hover:bg-white/[0.06] border border-white/[0.06] hover:border-violet-300/20 transition-all duration-200 flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs font-bold text-white group-hover:text-zinc-300 transition-colors">

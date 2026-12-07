@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import Image from "next/image";
-import { Music, ExternalLink, Mic2, Music2 } from "lucide-react";
+import { Music, ExternalLink, Mic2, Music2, AudioLines } from "lucide-react";
 import { extractAccentColor, applyMusicAtmosphere } from "@/lib/palette";
 import { useTilt } from "@/hooks/useTilt";
 
@@ -220,24 +220,22 @@ export const MusicSection: React.FC = () => {
       {/* 1. Spotify Player Card */}
       <div
         ref={cardRef}
-        className="glass-card card-shine p-5 select-none transition-all duration-300"
+        className="glass-card glass-card-hover card-shine p-5 select-none"
       >
         <div className="flex items-center justify-between pb-3 border-b border-white/5">
           <div className="flex items-center gap-2">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="#1DB954">
-              <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z" />
-            </svg>
+            <AudioLines className="w-4 h-4 text-violet-300" />
             <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-              Şu An Çalıyor
+              Şimdi çalıyor
             </span>
           </div>
 
           {data?.isPlaying && (
             <div className="flex items-end gap-[3px] h-3.5">
-              <div className="w-[2.5px] bg-[#1DB954] rounded-full music-bar-0" />
-              <div className="w-[2.5px] bg-[#1DB954] rounded-full music-bar-1" />
-              <div className="w-[2.5px] bg-[#1DB954] rounded-full music-bar-2" />
-              <div className="w-[2.5px] bg-[#1DB954] rounded-full music-bar-3" />
+              <div className="w-[2.5px] bg-violet-300 rounded-full music-bar-0" />
+              <div className="w-[2.5px] bg-violet-300 rounded-full music-bar-1" />
+              <div className="w-[2.5px] bg-violet-300 rounded-full music-bar-2" />
+              <div className="w-[2.5px] bg-violet-300 rounded-full music-bar-3" />
             </div>
           )}
         </div>
@@ -264,7 +262,7 @@ export const MusicSection: React.FC = () => {
                 href={data.songUrl || "#"}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group/title inline-flex items-center gap-1.5 font-bold text-white hover:text-[#1DB954] transition-colors truncate max-w-full text-sm sm:text-base"
+                className="group/title inline-flex items-center gap-1.5 font-bold text-white hover:text-violet-200 transition-colors truncate max-w-full text-sm sm:text-base"
               >
                 <span className="truncate">{data.title}</span>
                 <ExternalLink className="w-3.5 h-3.5 opacity-0 group-hover/title:opacity-100 transition-opacity shrink-0 text-zinc-400" />
@@ -277,7 +275,7 @@ export const MusicSection: React.FC = () => {
               <div className="mt-2.5">
                 <div className="w-full h-1 rounded-full bg-white/10 overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-[#1DB954] to-emerald-400 rounded-full transition-all duration-300"
+                    className="h-full bg-gradient-to-r from-violet-400 to-sky-300 rounded-full transition-all duration-500"
                     style={{ width: `${progressPercent}%` }}
                   />
                 </div>
@@ -295,14 +293,14 @@ export const MusicSection: React.FC = () => {
             </div>
             <div>
               <p className="text-xs font-medium text-zinc-300">Şu an bir şey çalmıyor</p>
-              <p className="text-[11px] text-zinc-500">Spotify'da şarkı başladığında burada anında görünecek.</p>
+              <p className="text-[11px] text-zinc-500">Müzik başladığında burada görünecek.</p>
             </div>
           </div>
         )}
       </div>
 
       {/* 2. Live Lyrics Panel */}
-      <div className="glass-card card-shine p-5 flex flex-col h-[280px] sm:h-[320px] relative overflow-hidden">
+      <div className="glass-card glass-card-hover card-shine p-5 flex flex-col h-[280px] sm:h-[320px] relative overflow-hidden">
         <div className="flex items-center justify-between pb-3 mb-2 border-b border-white/5 shrink-0">
           <div className="flex items-center gap-2">
             <Mic2 className="w-3.5 h-3.5 text-zinc-400" />
@@ -343,9 +341,9 @@ export const MusicSection: React.FC = () => {
                 <p
                   key={idx}
                   ref={isActive ? activeLineRef : null}
-                  className={`transition-all duration-300 text-sm leading-relaxed ${
+                  className={`transition-all duration-500 text-sm leading-relaxed ${
                     isActive
-                      ? "text-white font-bold scale-[1.03] origin-left text-base shadow-sm drop-shadow-[0_2px_10px_rgba(255,255,255,0.2)]"
+                          ? "text-violet-100 font-bold scale-[1.03] origin-left text-base shadow-sm drop-shadow-[0_2px_10px_rgba(167,139,250,0.22)]"
                       : "text-zinc-500 hover:text-zinc-300"
                   }`}
                 >

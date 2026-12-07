@@ -42,6 +42,39 @@ export async function GET(request: Request) {
       });
     }
 
+    try {
+      const baseUrl = (process.env.KEKPITY_API_URL || "http://111.235.150.203:3060").replace(/\/$/, "");
+      const lyricsUrl =
+        `${baseUrl}/v1/lyrics/search` +
+        `?artist=${encodeURIComponent(artist)}` +
+        `&title=${encodeURIComponent(title)}`;
+      const kekpityResponse = await fetch(lyricsUrl, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+      });
+
+      if (kekpityResponse.ok) {
+        const kekpityData = await kekpityResponse.json();
+        const lyrics = kekpityData?.candidate?.lyrics || kekpityData?.lyrics;
+        if (lyrics?.content) {
+          if (lyrics.format === "lrc") {
+            return NextResponse.json({
+              syncedLyrics: lyrics.content,
+              plainLyrics: null,
+              provider: "kekpity",
+            });
+          }
+          return NextResponse.json({
+            syncedLyrics: null,
+            plainLyrics: lyrics.content,
+            provider: "kekpity",
+          });
+        }
+      }
+    } catch (error) {
+      console.error("Kekpity lyrics API error:", error);
+    }
+
     let syncedLyrics: string | null = null;
     let plainLyrics: string | null = null;
     let lyricsFound = false;

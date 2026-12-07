@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { bioConfig } from "@/config/bio";
 import { useDiscord } from "@/context/DiscordContext";
@@ -19,7 +19,13 @@ interface ProfileCardProps {
 
 export const ProfileCard: React.FC<ProfileCardProps> = ({ onOpenMessage }) => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const { presence, statusInfo } = useDiscord();
+  const avatarUrl = presence.avatarUrl || bioConfig.avatar;
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [avatarUrl]);
 
   const handleCopy = (key: string, value: string) => {
     navigator.clipboard.writeText(value);
@@ -28,7 +34,8 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ onOpenMessage }) => {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="profile-hero glass-card card-shine relative overflow-hidden flex flex-col gap-5 p-5 sm:p-7">
+      <span className="hero-stamp" aria-hidden="true">B</span>
       {/* Top Bar: Availability & Location Badge */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div
@@ -47,13 +54,21 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ onOpenMessage }) => {
       {/* Main Identity: Crisp Minimalist Typography with Avatar */}
       <div className="flex items-start gap-4 sm:gap-5">
         <div className="relative shrink-0 mt-1">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-white/10 bg-zinc-900 shadow-xl relative">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={presence.avatarUrl || bioConfig.avatar}
-              alt={bioConfig.name}
-              className="w-full h-full object-cover"
-            />
+          <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-[1.35rem] overflow-hidden border border-white/15 bg-zinc-900 shadow-[0_16px_40px_-18px_rgba(0,0,0,0.9)] relative transition-transform duration-300 hover:scale-[1.035]">
+            {avatarFailed ? (
+              <div className="avatar-fallback w-full h-full flex flex-col items-center justify-center">
+                <span className="text-2xl sm:text-3xl font-bold tracking-[-0.08em] text-white">BK</span>
+                <span className="text-[7px] font-mono tracking-[0.22em] text-white/65 mt-0.5">MAKER</span>
+              </div>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={avatarUrl}
+                alt={bioConfig.name}
+                onError={() => setAvatarFailed(true)}
+                className="w-full h-full object-cover"
+              />
+            )}
           </div>
           <span
             className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-[#09090b] transition-colors duration-300 ${statusInfo.avatarDotClass}`}
@@ -61,8 +76,11 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ onOpenMessage }) => {
         </div>
 
         <div className="space-y-1.5 flex-1 min-w-0">
+          <p className="eyebrow text-[9px] sm:text-[10px] font-semibold uppercase font-mono mb-2">
+            ENGINEERING · BUILDING · EXPLORING
+          </p>
           <div className="flex flex-wrap items-baseline gap-2.5">
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white leading-none">
+            <h1 className="profile-name text-3xl sm:text-4xl md:text-5xl font-bold text-white leading-none">
               {bioConfig.name}
             </h1>
             <span className="text-xs sm:text-sm font-mono px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-zinc-400">
@@ -76,12 +94,23 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ onOpenMessage }) => {
       </div>
 
       {/* Professional Bio */}
-      <p className="text-zinc-300 text-sm sm:text-base leading-relaxed max-w-xl border-l-2 border-white/15 pl-4 py-1">
+      <p className="text-zinc-300/90 text-sm sm:text-base leading-relaxed max-w-xl border-l-2 border-violet-300/40 pl-4 py-1">
         {bioConfig.bio}
       </p>
 
+      <div className="space-y-2">
+        <p className="eyebrow text-[9px] font-semibold uppercase font-mono">TOOLKIT</p>
+        <div className="flex flex-wrap gap-1.5">
+          {bioConfig.skills.map((skill) => (
+            <span key={skill} className="skill-chip">
+              {skill}
+            </span>
+          ))}
+        </div>
+      </div>
+
       {/* Social & Contact Actions */}
-      <div className="flex flex-wrap items-center gap-2 pt-1">
+      <div className="social-actions flex flex-wrap items-center gap-2 pt-1">
         {/* GitHub */}
         <a
           href="https://github.com/blackeker"
@@ -149,7 +178,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ onOpenMessage }) => {
         {/* İletişime Geç (Replaces Not Bırak) */}
         <button
           onClick={onOpenMessage}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-zinc-950 font-semibold hover:bg-zinc-200 transition-all active:scale-95 text-xs shadow-sm ml-auto sm:ml-0"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-zinc-950 font-semibold hover:bg-violet-100 hover:shadow-[0_10px_28px_-14px_rgba(196,181,253,0.9)] transition-all duration-200 active:scale-[0.97] text-xs shadow-sm ml-auto sm:ml-0"
         >
           <Send className="w-3.5 h-3.5" />
           <span>İletişime Geç</span>
