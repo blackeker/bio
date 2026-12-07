@@ -330,7 +330,7 @@ export default function HomePage() {
                 </span>
               </button>
 
-              {/* Inline Flower Data (No Card Box) */}
+              {/* Inline Flower Data */}
               <AnimatePresence>
                 {isOpen && (
                   <motion.div
@@ -338,7 +338,7 @@ export default function HomePage() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 2 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute left-0 top-6 w-56 pt-1.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)] z-30"
+                    className="absolute left-0 top-7 w-64 px-3.5 py-2.5 rounded-xl bg-[#090608]/92 border border-rose-200/15 backdrop-blur-md shadow-2xl z-30"
                   >
                     {renderHotspotContent(id)}
                   </motion.div>
