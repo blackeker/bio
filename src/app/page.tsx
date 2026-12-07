@@ -3,15 +3,12 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { WebGLCanvas, FLOWER_HOTSPOTS } from "@/components/WebGLCanvas";
-import { ProfileCard } from "@/components/ProfileCard";
-import { GitHubSection } from "@/components/GitHubSection";
-import { ProjectsSection } from "@/components/ProjectsSection";
-import { MusicSection, SpotifyTrackData } from "@/components/MusicSection";
+import { SpotifyTrackData } from "@/components/MusicSection";
 import { MessageDrawer } from "@/components/MessageDrawer";
-import { Pause, Play, X, ArrowUpRight, Music2 } from "lucide-react";
+import { Pause, Play, ArrowUpRight, Music2 } from "lucide-react";
 import { bioConfig } from "@/config/bio";
 
-type ActivePanel = "profile" | "projects" | "github" | "music" | null;
+type HotspotId = "profile" | "projects" | "github" | "music";
 
 interface ParsedLine {
   timeMs: number;
@@ -36,8 +33,8 @@ function parseLrc(lrc: string): ParsedLine[] {
 
 export default function HomePage() {
   const [isMessageOpen, setMessageOpen] = useState(false);
-  const [activePanel, setActivePanel] = useState<ActivePanel>(null);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<HotspotId | null>(null);
+  const [pinnedId, setPinnedId] = useState<HotspotId | null>(null);
   const [paused, setPaused] = useState(false);
   const [time, setTime] = useState<string>("");
   const hotspotRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -86,7 +83,6 @@ export default function HomePage() {
     return () => clearInterval(id);
   }, [fetchNowPlaying, music?.isPlaying]);
 
-  // Smoothly advance progress while playing
   useEffect(() => {
     if (!music?.isPlaying) return;
     const id = setInterval(() => {
@@ -95,7 +91,6 @@ export default function HomePage() {
     return () => clearInterval(id);
   }, [music?.isPlaying]);
 
-  // Fetch lyrics when track changes
   useEffect(() => {
     if (!music?.isPlaying || !music.title || !music.artist) {
       setSyncedLyrics(null);
@@ -141,14 +136,13 @@ export default function HomePage() {
         e.preventDefault();
         setPaused((p) => !p);
       } else if (e.key === "Escape") {
-        setActivePanel(null);
+        setPinnedId(null);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Compute left (previous/current) and right (upcoming) lyric lines
   let leftLines: { text: string; active?: boolean }[] = [];
   let rightLines: { text: string }[] = [];
 
@@ -173,33 +167,87 @@ export default function HomePage() {
     }
   }
 
-  const hotspotMeta: Record<
-    Exclude<ActivePanel, null>,
-    { label: string; subtitle: string; detail: string }
-  > = {
-    profile: {
-      label: bioConfig.name,
-      subtitle: bioConfig.tagline,
-      detail: bioConfig.bio.trim(),
-    },
-    music: {
-      label: "Müzik",
-      subtitle: music?.isPlaying && music.title ? music.title : "Spotify",
-      detail:
-        music?.isPlaying && music.artist
-          ? `${music.artist} • Şu an çalıyor`
-          : "Dinlediğim parça ve canlı sözler için tıkla.",
-    },
-    projects: {
-      label: "Projeler",
-      subtitle: "Mekatronik & Yazılım",
-      detail: "Geliştirdiğim donanım ve web projelerini incele.",
-    },
-    github: {
-      label: "GitHub",
-      subtitle: `@${bioConfig.githubUsername}`,
-      detail: "Açık kaynak depoları ve katkı grafiği.",
-    },
+  const renderHotspotContent = (id: HotspotId) => {
+    switch (id) {
+      case "profile":
+        return (
+          <div className="space-y-2.5">
+            <div>
+              <p className="text-xs font-semibold text-rose-100">{bioConfig.name}</p>
+              <p className="text-[11px] text-rose-300/75">{bioConfig.tagline}</p>
+            </div>
+            <p className="text-[11px] text-rose-100/80 leading-relaxed">{bioConfig.bio.trim()}</p>
+            <div className="flex flex-wrap gap-1 pt-0.5">
+              {bioConfig.skills.slice(0, 6).map((skill) => (
+                <span
+                  key={skill}
+                  className="px-1.5 py-0.5 rounded bg-rose-200/[0.08] border border-rose-200/[0.10] text-[10px] text-rose-200/85"
+                >
+                  {skill}
+                </span>
+              ))}
+            </div>
+          </div>
+        );
+      case "music":
+        return (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-rose-100">Müzik</span>
+              <Music2 className="w-3.5 h-3.5 text-rose-300/70" />
+            </div>
+            {music?.isPlaying && music.title ? (
+              <>
+                <p className="text-[11px] text-rose-100 font-medium truncate">{music.title}</p>
+                <p className="text-[11px] text-rose-300/70 truncate">{music.artist}</p>
+              </>
+            ) : (
+              <p className="text-[11px] text-rose-300/60">Şu an çalan parça yok.</p>
+            )}
+          </div>
+        );
+      case "projects":
+        return (
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold text-rose-100">Projeler</p>
+            <p className="text-[11px] text-rose-100/80 leading-relaxed">
+              Mekatronik sistemler, gömülü yazılım ve modern web arayüzleri.
+            </p>
+            <a
+              href={`https://github.com/${bioConfig.githubUsername}?tab=repositories`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] text-rose-200 hover:text-white pt-1"
+            >
+              <span>Depoları Gör</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </a>
+          </div>
+        );
+      case "github":
+        return (
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold text-rose-100">GitHub</p>
+            <p className="text-[11px] text-rose-300/75">@{bioConfig.githubUsername}</p>
+            <a
+              href={`https://github.com/${bioConfig.githubUsername}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] text-rose-200 hover:text-white pt-1"
+            >
+              <span>Profili Aç</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </a>
+          </div>
+        );
+    }
+  };
+
+  const labels: Record<HotspotId, string> = {
+    profile: bioConfig.name,
+    music: "Müzik",
+    projects: "Projeler",
+    github: "GitHub",
   };
 
   return (
@@ -244,12 +292,11 @@ export default function HomePage() {
         </>
       )}
 
-      {/* Flower Hotspots Layer */}
+      {/* Flower Hotspots Layer (All data lives directly on the flower) */}
       <div className="fixed inset-0 z-10 pointer-events-none">
         {FLOWER_HOTSPOTS.map((spot) => {
-          const id = spot.id as Exclude<ActivePanel, null>;
-          const meta = hotspotMeta[id];
-          const isHovered = hoveredId === id;
+          const id = spot.id as HotspotId;
+          const isOpen = hoveredId === id || pinnedId === id;
 
           return (
             <div
@@ -263,42 +310,37 @@ export default function HomePage() {
             >
               <button
                 type="button"
-                onClick={() => setActivePanel(id)}
-                aria-label={meta.label}
+                onClick={() => setPinnedId((prev) => (prev === id ? null : id))}
+                aria-label={labels[id]}
                 className="group relative flex items-center gap-2 focus:outline-none"
               >
                 <span
-                  className={`w-3 h-3 rounded-full border transition-all duration-200 ${isHovered
+                  className={`w-3 h-3 rounded-full border transition-all duration-200 ${
+                    isOpen
                       ? "bg-rose-200 border-rose-200 scale-125"
                       : "bg-[#070507]/60 border-rose-200/45 hover:border-rose-200/80"
-                    }`}
+                  }`}
                 />
                 <span
-                  className={`text-[11px] font-medium tracking-tight px-2 py-0.5 rounded bg-[#100b0d]/80 border border-rose-200/[0.10] backdrop-blur-sm transition-opacity duration-200 ${isHovered ? "opacity-100 text-rose-100" : "opacity-80 text-rose-200/80"
-                    }`}
+                  className={`text-[11px] font-medium tracking-tight px-2 py-0.5 rounded bg-[#100b0d]/80 border border-rose-200/[0.10] backdrop-blur-sm transition-opacity duration-200 ${
+                    isOpen ? "opacity-100 text-rose-100" : "opacity-80 text-rose-200/80"
+                  }`}
                 >
-                  {meta.label}
+                  {labels[id]}
                 </span>
               </button>
 
-              {/* Hover Data Card */}
+              {/* Inline Flower Data (No Card Box) */}
               <AnimatePresence>
-                {isHovered && (
+                {isOpen && (
                   <motion.div
-                    initial={{ opacity: 0, y: 6 }}
+                    initial={{ opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 4 }}
+                    exit={{ opacity: 0, y: 2 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute left-0 top-7 w-60 p-3.5 rounded-xl bg-[#100b0d]/95 border border-rose-200/[0.12] backdrop-blur-md shadow-xl pointer-events-none z-30"
+                    className="absolute left-0 top-6 w-56 pt-1.5 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)] z-30"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-rose-100">{meta.label}</span>
-                      <ArrowUpRight className="w-3.5 h-3.5 text-rose-300/70" />
-                    </div>
-                    <p className="text-[11px] text-rose-300/70 mt-0.5 truncate">{meta.subtitle}</p>
-                    <p className="text-[11px] text-rose-100/80 mt-2 leading-relaxed line-clamp-2">
-                      {meta.detail}
-                    </p>
+                    {renderHotspotContent(id)}
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -334,43 +376,11 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Detail Modal */}
-      <AnimatePresence>
-        {activePanel && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            onClick={() => setActivePanel(null)}
-            className="fixed inset-0 z-30 flex items-center justify-center p-4 sm:p-6 bg-black/65 backdrop-blur-sm"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.97, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.98, y: 4 }}
-              transition={{ duration: 0.18 }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-2xl max-h-[82vh] overflow-y-auto rounded-2xl bg-[#100b0d]/95 border border-rose-200/[0.12] p-5 sm:p-6 shadow-2xl"
-            >
-              <button
-                onClick={() => setActivePanel(null)}
-                aria-label="Paneli Kapat"
-                className="absolute top-4 right-4 p-2 rounded-lg bg-rose-200/[0.06] hover:bg-rose-200/[0.12] text-rose-200/70 hover:text-rose-100 transition-colors z-10"
-              >
-                <X className="w-4 h-4" />
-              </button>
-
-              {activePanel === "profile" && (
-                <ProfileCard onOpenMessage={() => setMessageOpen(true)} />
-              )}
-              {activePanel === "projects" && <ProjectsSection />}
-              {activePanel === "github" && <GitHubSection />}
-              {activePanel === "music" && <MusicSection />}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Quiet Bottom Hint */}
+      <footer className="relative z-20 flex items-center justify-between text-xs text-rose-200/45 pointer-events-none">
+        <span>Çiçeğin üzerindeki noktalara gel veya tıkla</span>
+        <span className="hidden sm:inline font-mono">Space: Duraklat</span>
+      </footer>
 
       {/* Message Modal */}
       <MessageDrawer isOpen={isMessageOpen} onClose={() => setMessageOpen(false)} />
