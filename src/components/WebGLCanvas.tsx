@@ -14,15 +14,33 @@ export const FLOWER_HOTSPOTS: HotspotTarget[] = [
   { id: "github", pos: [0.34, 1.2, -0.3] },
 ];
 
+export type FlowerTheme = "blue" | "violet" | "amber" | "rose";
+
+export const FLOWER_SPECIES_NAMES = ["Zambak", "Gül", "Ayçiçeği", "Sakura"] as const;
+
 interface WebGLCanvasProps {
   paused?: boolean;
+  bpm?: number;
+  speciesIndex?: number;
+  onThemeChange?: (theme: FlowerTheme) => void;
   hotspotRefs?: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
 }
 
-export function WebGLCanvas({ paused = false, hotspotRefs }: WebGLCanvasProps) {
+export function WebGLCanvas({
+  paused = false,
+  bpm = 0,
+  speciesIndex,
+  onThemeChange,
+  hotspotRefs,
+}: WebGLCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pausedRef = useRef(paused);
+  const bpmRef = useRef(bpm);
   const hotspotRefsRef = useRef(hotspotRefs);
+
+  useEffect(() => {
+    bpmRef.current = bpm;
+  }, [bpm]);
 
   useEffect(() => {
     hotspotRefsRef.current = hotspotRefs;
@@ -186,19 +204,68 @@ export function WebGLCanvas({ paused = false, hotspotRefs }: WebGLCanvasProps) {
       return { pos, width, inner };
     }
 
-    const C = {
-      crimson: [0.82, 0.07, 0.27],
-      pink: [0.95, 0.33, 0.52],
-      pale: [1, 0.86, 0.91],
-      deep: [0.46, 0.01, 0.14],
-      nectar: [0.9, 0.82, 0.22],
-      backPink: [0.8, 0.42, 0.55],
-      backGreen: [0.66, 0.7, 0.34],
-      wiltY: [0.88, 0.76, 0.26],
-      wiltP: [0.74, 0.4, 0.5],
-      leafD: [0.1, 0.26, 0.08],
-      leafL: [0.32, 0.52, 0.18],
-    };
+    const PALETTES = [
+      {
+        // Midnight Blue / Ice Lily
+        crimson: [0.08, 0.25, 0.78],
+        pink: [0.25, 0.58, 0.96],
+        pale: [0.85, 0.94, 1.0],
+        deep: [0.02, 0.06, 0.35],
+        nectar: [0.45, 0.88, 0.95],
+        backPink: [0.28, 0.45, 0.78],
+        backGreen: [0.24, 0.52, 0.58],
+        wiltY: [0.35, 0.65, 0.88],
+        wiltP: [0.25, 0.42, 0.72],
+        leafD: [0.06, 0.20, 0.18],
+        leafL: [0.18, 0.46, 0.40],
+      },
+      {
+        // Violet / Lavender Lily
+        crimson: [0.48, 0.12, 0.78],
+        pink: [0.76, 0.42, 0.96],
+        pale: [0.95, 0.88, 1.0],
+        deep: [0.20, 0.02, 0.38],
+        nectar: [0.92, 0.78, 0.35],
+        backPink: [0.58, 0.38, 0.78],
+        backGreen: [0.42, 0.56, 0.48],
+        wiltY: [0.78, 0.68, 0.35],
+        wiltP: [0.55, 0.36, 0.70],
+        leafD: [0.08, 0.22, 0.14],
+        leafL: [0.26, 0.48, 0.30],
+      },
+      {
+        // Golden / Amber Sun-Lily
+        crimson: [0.85, 0.38, 0.06],
+        pink: [0.98, 0.68, 0.22],
+        pale: [1.0, 0.94, 0.78],
+        deep: [0.42, 0.12, 0.01],
+        nectar: [0.98, 0.90, 0.30],
+        backPink: [0.82, 0.54, 0.26],
+        backGreen: [0.58, 0.66, 0.28],
+        wiltY: [0.88, 0.76, 0.26],
+        wiltP: [0.72, 0.44, 0.20],
+        leafD: [0.12, 0.26, 0.08],
+        leafL: [0.34, 0.54, 0.18],
+      },
+      {
+        // Sakura / Pearl Lily
+        crimson: [0.88, 0.35, 0.55],
+        pink: [0.98, 0.68, 0.80],
+        pale: [1.0, 0.94, 0.96],
+        deep: [0.52, 0.12, 0.28],
+        nectar: [0.95, 0.84, 0.38],
+        backPink: [0.86, 0.58, 0.68],
+        backGreen: [0.55, 0.68, 0.40],
+        wiltY: [0.90, 0.78, 0.42],
+        wiltP: [0.78, 0.48, 0.58],
+        leafD: [0.10, 0.25, 0.10],
+        leafL: [0.30, 0.50, 0.22],
+      },
+    ];
+    const paletteIdx = Math.floor(Math.random() * PALETTES.length);
+    const C = PALETTES[paletteIdx];
+    const THEME_NAMES: FlowerTheme[] = ["blue", "violet", "amber", "rose"];
+    onThemeChange?.(THEME_NAMES[paletteIdx]);
 
     function addPetal(
       fr: ReturnType<typeof frame>,
@@ -498,29 +565,203 @@ export function WebGLCanvas({ paused = false, hotspotRefs }: WebGLCanvasProps) {
       }
     }
 
-    function buildScene() {
-      const root = [0.12, -2.5, -0.35];
-      const F = [
-        { c: [-0.52, 0.8, 0], a: [-0.72, 0.28, 0.63], L: 1.15 },
-        { c: [0.52, 0.18, 0.28], a: [0.3, 0.02, 0.95], L: 1.2 },
-        { c: [-0.6, -0.85, 0.12], a: [-0.42, -0.5, 0.75], L: 1.18 },
-      ];
-      const wilt = { c: [0.78, -0.8, -0.1], a: [0.22, -0.95, 0.2], L: 0.95 };
-      const bud = { c: [0.34, 1.2, -0.3], a: [0.25, 0.95, 0.15], L: 0.72 };
-
-      for (const f of [...F, wilt, bud]) {
-        const ax = norm(f.a);
-        const back = [f.c[0] - ax[0] * 0.7, f.c[1] - ax[1] * 0.7 - 0.3, f.c[2] - ax[2] * 0.7];
-        addStem(f.c, back, root, 0.032);
+    function addRose(center: number[], axis: number[], L: number) {
+      const fr = frame(center, axis);
+      const layers = 5;
+      for (let layer = 0; layer < layers; layer++) {
+        const count = 4 + layer * 2;
+        const t = layer / (layers - 1);
+        for (let i = 0; i < count; i++) {
+          const az = (i * TAU) / count + layer * 0.55 + rnd(-0.1, 0.1);
+          addPetal(
+            fr,
+            {
+              L: L * (0.45 + 0.55 * t),
+              W: L * (0.32 + 0.15 * t),
+              az,
+              phi0: 0.15 + 0.45 * t,
+              a1: 0.4 + 0.6 * t,
+              a2: 0.3 + 0.8 * t,
+              tw: rnd(-0.35, 0.35),
+              bend: rnd(-0.08, 0.08),
+              k: 0.55 - 0.15 * t,
+              ruf: 0.12 + 0.12 * t,
+              fr: 12,
+              ph: rnd(0, TAU),
+            },
+            "lily",
+            2200,
+            120
+          );
+        }
       }
-      addLeaf([0.05, 0.75, -0.3], [0.2, 0.9, 0.3], 0.3, 0.9);
-      addLeaf([0.1, -0.2, -0.3], [-0.1, 0.9, 0.3], 2.6, 0.85);
-      addLeaf([0.2, -0.5, -0.35], [0.5, 0.7, 0.3], 0, 0.95);
-      addLeaf([0.1, -1.4, -0.3], [-0.5, 0.6, 0.4], 3.3, 0.8);
-      addLeaf([0.55, 0.9, -0.4], [0.6, 0.6, 0.2], 0.4, 0.7);
-      addBud(bud.c, bud.a, bud.L);
-      addLily(wilt.c, wilt.a, wilt.L, { wilt: true, n: 9000 });
-      for (const f of F) addLily(f.c, f.a, f.L);
+    }
+
+    function addSunflower(center: number[], axis: number[], L: number) {
+      const fr = frame(center, axis);
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      // Fibonacci seed center
+      for (let i = 0; i < 4500; i++) {
+        const r = 0.38 * L * Math.sqrt(i / 4500);
+        const th = i * goldenAngle;
+        const z = 0.08 * L * Math.cos((r / (0.38 * L)) * Math.PI * 0.5);
+        const p = fr.pt([r * Math.cos(th), r * Math.sin(th), z]);
+        const c = mix3([0.18, 0.08, 0.02], [0.55, 0.32, 0.06], r / (0.38 * L));
+        put(PTS, p, c, [0, 0, 0], rand(), 0);
+        if (i % 18 === 0) surfSamples.push(p);
+      }
+      // Radiating ray petals
+      const petalCount = 24;
+      for (let i = 0; i < petalCount; i++) {
+        const az = (i * TAU) / petalCount + rnd(-0.03, 0.03);
+        addPetal(
+          fr,
+          {
+            L: L * rnd(0.85, 1.0),
+            W: L * 0.11,
+            az,
+            phi0: 1.35 + rnd(-0.1, 0.1),
+            a1: 0.25,
+            a2: 0.15,
+            tw: rnd(-0.15, 0.15),
+            bend: rnd(-0.05, 0.05),
+            k: 0.2,
+            ruf: 0.06,
+            fr: 10,
+            ph: rnd(0, TAU),
+          },
+          "lily",
+          1600,
+          90
+        );
+      }
+    }
+
+    function addSakura(center: number[], axis: number[], L: number) {
+      const fr = frame(center, axis);
+      const base = rnd(0, TAU);
+      for (let i = 0; i < 5; i++) {
+        const az = base + (i * TAU) / 5 + rnd(-0.05, 0.05);
+        addPetal(
+          fr,
+          {
+            L: L * rnd(0.92, 1.05),
+            W: L * 0.34,
+            az,
+            phi0: 1.05,
+            a1: 0.35,
+            a2: 0.25,
+            tw: rnd(-0.12, 0.12),
+            bend: 0,
+            k: 0.28,
+            ruf: 0.08,
+            fr: 14,
+            ph: rnd(0, TAU),
+          },
+          "lily",
+          3200,
+          180
+        );
+      }
+      addStamens(fr, L * 0.55);
+    }
+
+    const activeHotspots: HotspotTarget[] = [
+      { id: "profile", pos: [-0.52, 0.8, 0] },
+      { id: "music", pos: [0.52, 0.18, 0.28] },
+      { id: "projects", pos: [-0.6, -0.85, 0.12] },
+      { id: "github", pos: [0.34, 1.2, -0.3] },
+    ];
+
+    function buildScene() {
+      const species =
+        typeof speciesIndex === "number"
+          ? ((speciesIndex % 4) + 4) % 4
+          : Math.floor(Math.random() * 4);
+      const root = [0.12, -2.5, -0.35];
+
+      if (species === 0) {
+        // Species 0: Classic Lily Cluster
+        const F = [
+          { c: [-0.52, 0.8, 0], a: [-0.72, 0.28, 0.63], L: 1.15 },
+          { c: [0.52, 0.18, 0.28], a: [0.3, 0.02, 0.95], L: 1.2 },
+          { c: [-0.6, -0.85, 0.12], a: [-0.42, -0.5, 0.75], L: 1.18 },
+        ];
+        const wilt = { c: [0.78, -0.8, -0.1], a: [0.22, -0.95, 0.2], L: 0.95 };
+        const bud = { c: [0.34, 1.2, -0.3], a: [0.25, 0.95, 0.15], L: 0.72 };
+
+        for (const f of [...F, wilt, bud]) {
+          const ax = norm(f.a);
+          const back = [f.c[0] - ax[0] * 0.7, f.c[1] - ax[1] * 0.7 - 0.3, f.c[2] - ax[2] * 0.7];
+          addStem(f.c, back, root, 0.032);
+        }
+        addLeaf([0.05, 0.75, -0.3], [0.2, 0.9, 0.3], 0.3, 0.9);
+        addLeaf([0.1, -0.2, -0.3], [-0.1, 0.9, 0.3], 2.6, 0.85);
+        addLeaf([0.2, -0.5, -0.35], [0.5, 0.7, 0.3], 0, 0.95);
+        addLeaf([0.1, -1.4, -0.3], [-0.5, 0.6, 0.4], 3.3, 0.8);
+        addLeaf([0.55, 0.9, -0.4], [0.6, 0.6, 0.2], 0.4, 0.7);
+        addBud(bud.c, bud.a, bud.L);
+        addLily(wilt.c, wilt.a, wilt.L, { wilt: true, n: 9000 });
+        for (const f of F) addLily(f.c, f.a, f.L);
+      } else if (species === 1) {
+        // Species 1: Spiral Rose
+        const roses = [
+          { c: [0.0, 0.25, 0.15], a: [0.05, 0.25, 0.96], L: 1.15 },
+          { c: [-0.65, -0.55, 0.1], a: [-0.45, 0.15, 0.88], L: 0.8 },
+          { c: [0.62, -0.45, 0.05], a: [0.42, 0.2, 0.88], L: 0.75 },
+        ];
+        activeHotspots[0].pos = [0.0, 0.55, 0.2];
+        activeHotspots[1].pos = [0.62, -0.45, 0.05];
+        activeHotspots[2].pos = [-0.65, -0.55, 0.1];
+        activeHotspots[3].pos = [-0.25, 0.1, 0.2];
+        for (const r of roses) {
+          const ax = norm(r.a);
+          const back = [r.c[0] - ax[0] * 0.6, r.c[1] - ax[1] * 0.6 - 0.3, r.c[2] - ax[2] * 0.6];
+          addStem(r.c, back, root, 0.035);
+          addRose(r.c, r.a, r.L);
+        }
+        addLeaf([-0.2, -0.8, -0.3], [-0.5, 0.7, 0.3], 0.6, 0.9);
+        addLeaf([0.25, -0.9, -0.3], [0.5, 0.6, 0.3], 2.5, 0.85);
+      } else if (species === 2) {
+        // Species 2: Fibonacci Sunflower
+        const suns = [
+          { c: [0.0, 0.2, 0.2], a: [0.0, 0.18, 0.98], L: 1.25 },
+          { c: [0.68, -0.65, 0.05], a: [0.35, 0.15, 0.92], L: 0.75 },
+        ];
+        activeHotspots[0].pos = [0.0, 0.85, 0.2];
+        activeHotspots[1].pos = [0.68, -0.65, 0.05];
+        activeHotspots[2].pos = [-0.65, 0.15, 0.2];
+        activeHotspots[3].pos = [0.55, 0.55, 0.2];
+        for (const s of suns) {
+          const ax = norm(s.a);
+          const back = [s.c[0] - ax[0] * 0.6, s.c[1] - ax[1] * 0.6 - 0.3, s.c[2] - ax[2] * 0.6];
+          addStem(s.c, back, root, 0.04);
+          addSunflower(s.c, s.a, s.L);
+        }
+        addLeaf([-0.2, -0.7, -0.3], [-0.5, 0.6, 0.3], 0.4, 1.0);
+        addLeaf([0.2, -1.0, -0.3], [0.5, 0.5, 0.3], 2.8, 0.95);
+      } else {
+        // Species 3: Sakura / Cherry Blossom Branch
+        const blossoms = [
+          { c: [-0.45, 0.75, 0.1], a: [-0.3, 0.2, 0.93], L: 0.72 },
+          { c: [0.45, 0.45, 0.18], a: [0.25, 0.15, 0.95], L: 0.78 },
+          { c: [-0.15, -0.05, 0.22], a: [-0.1, 0.1, 0.98], L: 0.82 },
+          { c: [0.55, -0.55, 0.12], a: [0.35, -0.2, 0.91], L: 0.68 },
+          { c: [-0.58, -0.68, 0.08], a: [-0.4, -0.25, 0.88], L: 0.7 },
+        ];
+        activeHotspots[0].pos = [-0.45, 0.75, 0.1];
+        activeHotspots[1].pos = [0.45, 0.45, 0.18];
+        activeHotspots[2].pos = [-0.58, -0.68, 0.08];
+        activeHotspots[3].pos = [0.55, -0.55, 0.12];
+        for (const b of blossoms) {
+          const ax = norm(b.a);
+          const back = [b.c[0] - ax[0] * 0.5, b.c[1] - ax[1] * 0.5 - 0.3, b.c[2] - ax[2] * 0.5];
+          addStem(b.c, back, root, 0.025);
+          addSakura(b.c, b.a, b.L);
+        }
+        addLeaf([0.1, 0.6, -0.25], [0.4, 0.8, 0.2], 0.3, 0.75);
+        addLeaf([-0.2, -0.4, -0.25], [-0.4, 0.7, 0.3], 2.4, 0.75);
+      }
 
       const bins = new Map<number, number[]>();
       const bh = 0.022;
@@ -637,10 +878,13 @@ void main(){
     window.addEventListener("resize", resize);
     resize();
 
-    const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+    const mouse = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0 };
     const onPointerMove = (e: PointerEvent) => {
-      mouse.tx = (e.clientX / W) * 2 - 1;
-      mouse.ty = (e.clientY / H) * 2 - 1;
+      const nx = (e.clientX / W) * 2 - 1;
+      const ny = (e.clientY / H) * 2 - 1;
+      mouse.vx = Math.min(0.6, Math.hypot(nx - mouse.tx, ny - mouse.ty) * 3.5);
+      mouse.tx = nx;
+      mouse.ty = ny;
     };
     window.addEventListener("pointermove", onPointerMove, { passive: true });
 
@@ -651,10 +895,12 @@ void main(){
     const frameLoop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (!pausedRef.current) t += dt;
+      const bpmBoost = bpmRef.current > 0 ? 1 + (bpmRef.current - 90) / 180 : 1;
+      if (!pausedRef.current) t += dt * Math.max(0.6, Math.min(1.8, bpmBoost));
 
       mouse.x += (mouse.tx - mouse.x) * 0.05;
       mouse.y += (mouse.ty - mouse.y) * 0.05;
+      mouse.vx *= 0.92;
 
       const ay = Math.sin(t * 0.23) * 0.1 + mouse.x * 0.28;
       const ax = Math.sin(t * 0.17 + 1) * 0.04 + mouse.y * 0.16;
@@ -676,7 +922,7 @@ void main(){
       gl.uniform1f(U.uAsp, asp);
       gl.uniform1f(U.uF, Math.min(6 / 2.0, (6 * asp) / 1.8));
       gl.uniform1f(U.uPs, Math.max(1.6, (Math.min(cv.height, cv.width * 1.2) / 900) * 2.5));
-      gl.uniform1f(U.uHair, 1.0 + 0.45 * Math.sin(t * 0.55));
+      gl.uniform1f(U.uHair, 1.0 + 0.45 * Math.sin(t * 0.55) + mouse.vx * 1.8);
 
       gl.disable(gl.BLEND);
       gl.depthMask(true);
@@ -700,7 +946,7 @@ void main(){
       const refs = hotspotRefsRef.current?.current;
       if (refs) {
         const uF = Math.min(6 / 2.0, (6 * asp) / 1.8);
-        for (const h of FLOWER_HOTSPOTS) {
+        for (const h of activeHotspots) {
           const el = refs[h.id];
           if (!el) continue;
           const [px, py, pz] = h.pos;
@@ -726,7 +972,7 @@ void main(){
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointerMove);
     };
-  }, []);
+  }, [speciesIndex]);
 
   return (
     <canvas
