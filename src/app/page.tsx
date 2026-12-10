@@ -457,12 +457,6 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Quiet Bottom Hint */}
-      <footer className="relative z-20 flex items-center justify-between text-xs text-rose-200/45 pointer-events-none">
-        <span>Çiçeğin üzerindeki noktalara gel veya tıkla</span>
-        <span className="hidden sm:inline font-mono">Space: Duraklat</span>
-      </footer>
-
       {/* Message Modal */}
       <MessageDrawer isOpen={isMessageOpen} onClose={() => setMessageOpen(false)} />
     </div>
