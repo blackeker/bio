@@ -71,8 +71,21 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    const MAX_BYTES = 5 * 1024 * 1024;
+    const declaredLength = Number(res.headers.get("content-length") || 0);
+    if (declaredLength > MAX_BYTES) {
+      return new NextResponse("Upstream image too large", { status: 413 });
+    }
+
     const contentType = res.headers.get("content-type") || "image/gif";
+    if (!contentType.startsWith("image/")) {
+      return new NextResponse("Upstream is not an image", { status: 415 });
+    }
+
     const arrayBuffer = await res.arrayBuffer();
+    if (arrayBuffer.byteLength > MAX_BYTES) {
+      return new NextResponse("Upstream image too large", { status: 413 });
+    }
     let dataBuffer = Buffer.from(arrayBuffer) as Buffer;
 
     if (contentType.includes("gif") || targetUrl.includes(".gif")) {

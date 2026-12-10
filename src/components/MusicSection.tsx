@@ -39,7 +39,9 @@ export const MusicSection: React.FC = () => {
   const activeLineRef = useRef<HTMLParagraphElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const dataRef = useRef<SpotifyTrackData | null>(null);
-  dataRef.current = data;
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
 
   const fetchNowPlaying = useCallback(async () => {
     if (typeof document !== "undefined" && document.hidden) {

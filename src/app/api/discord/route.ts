@@ -67,6 +67,15 @@ export interface CleanDiscordPresence {
   isMonitored: boolean;
 }
 
+// Short-lived in-memory cache so bursts of visitors don't hammer Discord or the VPS.
+const PRESENCE_CACHE_MS = 8000;
+let presenceCache: { key: string; data: unknown; timestamp: number } | null = null;
+
+function respond(key: string, data: unknown) {
+  presenceCache = { key, data, timestamp: Date.now() };
+  return NextResponse.json(data);
+}
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const userId =
@@ -74,6 +83,14 @@ export async function GET(req: NextRequest) {
     process.env.DISCORD_USER_ID ||
     bioConfig.discordUserId ||
     "1123893835773263934";
+
+  if (
+    presenceCache &&
+    presenceCache.key === userId &&
+    Date.now() - presenceCache.timestamp < PRESENCE_CACHE_MS
+  ) {
+    return NextResponse.json(presenceCache.data);
+  }
 
   // 1. Primary: Fetch 24/7 Live Presence from our VPS Dedicated Service
   const vpsPresenceUrl =
@@ -129,7 +146,7 @@ export async function GET(req: NextRequest) {
           isMonitored: true,
         };
 
-        return NextResponse.json(cleanResponse);
+        return respond(userId, cleanResponse);
       }
     }
   } catch {
@@ -180,11 +197,11 @@ export async function GET(req: NextRequest) {
       isMonitored,
     };
 
-    return NextResponse.json(presence);
+    return respond(userId, presence);
   }
 
   // Fallback
-  return NextResponse.json({
+  return respond(userId, {
     success: true,
     status: "offline",
     username: bioConfig.discordUsername,

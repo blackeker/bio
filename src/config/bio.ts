@@ -37,7 +37,7 @@ export const bioConfig: BioConfig = {
   location: "Elazığ, Türkiye",
   timezone: "Europe/Istanbul",
   avatar: "/api/avatar?url=https%3A%2F%2Fcdn.discordapp.com%2Favatars%2F1123893835773263934%2Fa_9942b0858dac186eaeccd37516058df5.gif%3Fsize%3D256",
-  bio: " Fırat Üniversitesi Mekatronik Mühendisliği 2. sınıf öğrencisiyim.",
+  bio: "Fırat Üniversitesi Mekatronik Mühendisliği 2. sınıf öğrencisiyim.",
   status: {
     text: "Aktif (Yazabilirsiniz)",
     available: true,
@@ -76,6 +76,13 @@ export const bioConfig: BioConfig = {
     },
   ],
   skills: [
-"AutoCad 2D", "Matlab", "Git", "Node.Js" , "Next.Js", "React.Js", "Python", "C++"
+    "AutoCAD 2D",
+    "Matlab",
+    "Git",
+    "Node.js",
+    "Next.js",
+    "React.js",
+    "Python",
+    "C++",
   ],
 };

@@ -190,7 +190,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ onOpenMessage })
      /      \\     Uptime: Since 2008
     /   ,,   \\    Stack: C++, Python, TypeScript, React, Next.js
    /   |  |  -\\   Sound: Web Audio API Synthesizer
-  /_-''    ''-_\\  Location: Istanbul, TR (GMT+3)
+  /_-''    ''-_\\  Location: ${bioConfig.location} (GMT+3)
         `);
       },
       shortcut: "SYS",

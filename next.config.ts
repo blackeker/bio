@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  turbopack: {
+    // Keep Turbopack rooted in this repo (a stray lockfile in a parent folder confuses it).
+    root: process.cwd(),
+  },
   images: {
     remotePatterns: [
       {

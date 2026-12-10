@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { bioConfig } from "@/config/bio";
 
 export interface GitHubRepo {
   id: number;
@@ -23,7 +24,7 @@ export interface GitHubData {
 }
 
 export async function GET() {
-  const username = "blackeker";
+  const username = bioConfig.githubUsername;
 
   try {
     const headers: Record<string, string> = {
@@ -79,5 +80,9 @@ export async function GET() {
     return NextResponse.json(result);
   } catch (error) {
     console.error("Error fetching GitHub data:", error);
+    return NextResponse.json(
+      { error: "GitHub verisi şu anda alınamıyor." },
+      { status: 502 }
+    );
   }
 }

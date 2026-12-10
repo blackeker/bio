@@ -30,7 +30,9 @@ export const SpotifyWidget: React.FC<SpotifyWidgetProps> = ({
   const [currentProgress, setCurrentProgress] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const dataRef = useRef<SpotifyTrackData | null>(null);
-  dataRef.current = data;
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
 
   const fetchNowPlaying = useCallback(async () => {
     // If the tab is hidden / in background, skip fetching to save bandwidth and API quota
@@ -194,7 +196,7 @@ export const SpotifyWidget: React.FC<SpotifyWidgetProps> = ({
           </div>
           <div>
             <p className="text-xs font-medium text-zinc-300">Şu an bir şey çalmıyor</p>
-            <p className="text-[11px] text-zinc-500">Spotify'da şarkı başladığında burada anında görünecek.</p>
+            <p className="text-[11px] text-zinc-500">Spotify&apos;da şarkı başladığında burada anında görünecek.</p>
           </div>
         </div>
       )}

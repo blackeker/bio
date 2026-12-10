@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import { FLOWER_THEMES, FlowerTheme } from "@/lib/flowerTheme";
+
+export type { FlowerTheme };
 
 export interface HotspotTarget {
   id: string;
@@ -14,14 +17,16 @@ export const FLOWER_HOTSPOTS: HotspotTarget[] = [
   { id: "github", pos: [0.34, 1.2, -0.3] },
 ];
 
-export type FlowerTheme = "blue" | "violet" | "amber" | "rose";
-
 export const FLOWER_SPECIES_NAMES = ["Zambak", "Gül", "Ayçiçeği", "Sakura"] as const;
 
 interface WebGLCanvasProps {
   paused?: boolean;
   bpm?: number;
   speciesIndex?: number;
+  paletteIndex?: number;
+  focusedHotspotId?: string | null;
+  resetViewSignal?: number;
+  didDragRef?: React.MutableRefObject<boolean>;
   onThemeChange?: (theme: FlowerTheme) => void;
   hotspotRefs?: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
 }
@@ -29,18 +34,43 @@ interface WebGLCanvasProps {
 export function WebGLCanvas({
   paused = false,
   bpm = 0,
-  speciesIndex,
+  speciesIndex = 0,
+  paletteIndex = 0,
+  focusedHotspotId = null,
+  resetViewSignal = 0,
+  didDragRef,
   onThemeChange,
   hotspotRefs,
 }: WebGLCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pausedRef = useRef(paused);
   const bpmRef = useRef(bpm);
+  const focusedRef = useRef<string | null>(focusedHotspotId);
   const hotspotRefsRef = useRef(hotspotRefs);
+  const cameraRef = useRef({
+    yaw: 0,
+    pitch: 0,
+    targetYaw: 0,
+    targetPitch: 0,
+    zoom: 1,
+    targetZoom: 1,
+  });
 
   useEffect(() => {
     bpmRef.current = bpm;
   }, [bpm]);
+
+  useEffect(() => {
+    focusedRef.current = focusedHotspotId;
+  }, [focusedHotspotId]);
+
+  useEffect(() => {
+    if (resetViewSignal > 0) {
+      cameraRef.current.targetYaw = 0;
+      cameraRef.current.targetPitch = 0;
+      cameraRef.current.targetZoom = 1;
+    }
+  }, [resetViewSignal]);
 
   useEffect(() => {
     hotspotRefsRef.current = hotspotRefs;
@@ -57,9 +87,9 @@ export function WebGLCanvas({
     const gl = cv.getContext("webgl", {
       antialias: true,
       alpha: false,
-      preserveDrawingBuffer: true,
     });
     if (!gl) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const TAU = Math.PI * 2;
     let _s = 20261110;
@@ -262,10 +292,14 @@ export function WebGLCanvas({
         leafL: [0.30, 0.50, 0.22],
       },
     ];
-    const paletteIdx = Math.floor(Math.random() * PALETTES.length);
-    const C = PALETTES[paletteIdx];
+    const safePaletteIdx =
+      typeof paletteIndex === "number"
+        ? ((paletteIndex % PALETTES.length) + PALETTES.length) % PALETTES.length
+        : 0;
+    const C = PALETTES[safePaletteIdx];
     const THEME_NAMES: FlowerTheme[] = ["blue", "violet", "amber", "rose"];
-    onThemeChange?.(THEME_NAMES[paletteIdx]);
+    const clearRgb = FLOWER_THEMES[safePaletteIdx]?.clearRgb ?? [0.022, 0.022, 0.028];
+    onThemeChange?.(THEME_NAMES[safePaletteIdx]);
 
     function addPetal(
       fr: ReturnType<typeof frame>,
@@ -828,8 +862,10 @@ void main(){
     }
 
     const prog = gl.createProgram()!;
-    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
-    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+    const vs = sh(gl.VERTEX_SHADER, VS);
+    const fs = sh(gl.FRAGMENT_SHADER, FS);
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
     gl.linkProgram(prog);
     gl.useProgram(prog);
 
@@ -865,6 +901,7 @@ void main(){
     let W = window.innerWidth;
     let H = window.innerHeight;
     let DPR = Math.min(window.devicePixelRatio || 1, 2);
+    let loopReady = false;
 
     const resize = () => {
       DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -873,20 +910,94 @@ void main(){
       cv.width = W * DPR;
       cv.height = H * DPR;
       gl.viewport(0, 0, cv.width, cv.height);
+      // With reduced motion the loop isn't running, so redraw one static frame.
+      if (reduceMotion && loopReady) rafId = requestAnimationFrame(frameLoop);
     };
 
     window.addEventListener("resize", resize);
     resize();
 
     const mouse = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0 };
+    const drag = {
+      active: false,
+      pointerId: -1,
+      lastX: 0,
+      lastY: 0,
+      movedPx: 0,
+    };
+
+    const isInteractiveElement = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      return Boolean(target.closest("button, a, input, textarea, select, [data-ui-panel]"));
+    };
+
+    const requestReducedRedraw = () => {
+      if (reduceMotion && loopReady) {
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(frameLoop);
+      }
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0 || isInteractiveElement(e.target)) return;
+      drag.active = true;
+      drag.pointerId = e.pointerId;
+      drag.lastX = e.clientX;
+      drag.lastY = e.clientY;
+      drag.movedPx = 0;
+      if (didDragRef) didDragRef.current = false;
+    };
+
     const onPointerMove = (e: PointerEvent) => {
       const nx = (e.clientX / W) * 2 - 1;
       const ny = (e.clientY / H) * 2 - 1;
       mouse.vx = Math.min(0.6, Math.hypot(nx - mouse.tx, ny - mouse.ty) * 3.5);
       mouse.tx = nx;
       mouse.ty = ny;
+
+      if (drag.active && e.pointerId === drag.pointerId) {
+        const dx = e.clientX - drag.lastX;
+        const dy = e.clientY - drag.lastY;
+        drag.lastX = e.clientX;
+        drag.lastY = e.clientY;
+        drag.movedPx += Math.hypot(dx, dy);
+        if (drag.movedPx > 5 && didDragRef) {
+          didDragRef.current = true;
+        }
+        const cam = cameraRef.current;
+        cam.targetYaw = clamp(cam.targetYaw + (dx / Math.max(320, W)) * 2.4, -1.35, 1.35);
+        cam.targetPitch = clamp(cam.targetPitch + (dy / Math.max(320, H)) * 1.5, -0.62, 0.62);
+        if (reduceMotion) {
+          cam.yaw = cam.targetYaw;
+          cam.pitch = cam.targetPitch;
+          requestReducedRedraw();
+        }
+      }
     };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (e.pointerId === drag.pointerId) {
+        drag.active = false;
+        drag.pointerId = -1;
+      }
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (isInteractiveElement(e.target)) return;
+      const cam = cameraRef.current;
+      const delta = clamp(e.deltaY, -120, 120) * -0.0014;
+      cam.targetZoom = clamp(cam.targetZoom + delta, 0.78, 1.42);
+      if (reduceMotion) {
+        cam.zoom = cam.targetZoom;
+        requestReducedRedraw();
+      }
+    };
+
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerup", onPointerUp, { passive: true });
+    window.addEventListener("pointercancel", onPointerUp, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: true });
 
     let t = 0;
     let last = performance.now();
@@ -902,8 +1013,25 @@ void main(){
       mouse.y += (mouse.ty - mouse.y) * 0.05;
       mouse.vx *= 0.92;
 
-      const ay = Math.sin(t * 0.23) * 0.1 + mouse.x * 0.28;
-      const ax = Math.sin(t * 0.17 + 1) * 0.04 + mouse.y * 0.16;
+      const cam = cameraRef.current;
+      let focusBiasYaw = 0;
+      let focusBiasPitch = 0;
+      if (focusedRef.current) {
+        const targetSpot = activeHotspots.find((h) => h.id === focusedRef.current);
+        if (targetSpot) {
+          focusBiasYaw = clamp(-targetSpot.pos[0] * 0.16, -0.18, 0.18);
+          focusBiasPitch = clamp(targetSpot.pos[1] * 0.09, -0.12, 0.12);
+        }
+      }
+
+      if (!reduceMotion) {
+        cam.yaw += (cam.targetYaw + focusBiasYaw - cam.yaw) * 0.075;
+        cam.pitch += (cam.targetPitch + focusBiasPitch - cam.pitch) * 0.075;
+        cam.zoom += (cam.targetZoom - cam.zoom) * 0.085;
+      }
+
+      const ay = Math.sin(t * 0.23) * 0.085 + mouse.x * 0.2 + cam.yaw;
+      const ax = Math.sin(t * 0.17 + 1) * 0.035 + mouse.y * 0.12 + cam.pitch;
       const cy = Math.cos(ay);
       const sy = Math.sin(ay);
       const cx = Math.cos(ax);
@@ -911,17 +1039,21 @@ void main(){
 
       const R = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
       const asp = cv.width / cv.height;
+      const baseF = Math.min(6 / 2.0, (6 * asp) / 1.8) * cam.zoom;
 
       gl.depthMask(true);
-      gl.clearColor(0.02, 0.02, 0.03, 1);
+      gl.clearColor(clearRgb[0], clearRgb[1], clearRgb[2], 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LEQUAL);
       gl.uniformMatrix3fv(U.uR, false, R);
       gl.uniform1f(U.uT, t);
       gl.uniform1f(U.uAsp, asp);
-      gl.uniform1f(U.uF, Math.min(6 / 2.0, (6 * asp) / 1.8));
-      gl.uniform1f(U.uPs, Math.max(1.6, (Math.min(cv.height, cv.width * 1.2) / 900) * 2.5));
+      gl.uniform1f(U.uF, baseF);
+      gl.uniform1f(
+        U.uPs,
+        Math.max(1.6, (Math.min(cv.height, cv.width * 1.2) / 900) * 2.5 * Math.sqrt(cam.zoom))
+      );
       gl.uniform1f(U.uHair, 1.0 + 0.45 * Math.sin(t * 0.55) + mouse.vx * 1.8);
 
       gl.disable(gl.BLEND);
@@ -942,10 +1074,9 @@ void main(){
       bind(B.hair);
       gl.drawArrays(gl.LINES, 0, B.hair.n);
 
-      // Project 3D flower hotspots to 2D screen coordinates
+      // Project 3D flower hotspots to 2D screen coordinates + set edge-avoidance flags
       const refs = hotspotRefsRef.current?.current;
       if (refs) {
-        const uF = Math.min(6 / 2.0, (6 * asp) / 1.8);
         for (const h of activeHotspots) {
           const el = refs[h.id];
           if (!el) continue;
@@ -954,25 +1085,41 @@ void main(){
           const qy = R[1] * px + R[4] * py + R[7] * pz;
           const qz = R[2] * px + R[5] * py + R[8] * pz;
           const w = 6.0 - qz;
-          const ndcX = (qx * uF) / asp / w;
-          const ndcY = ((qy + 0.22) * uF) / w;
-          const sx = (ndcX * 0.5 + 0.5) * W;
-          const sy = (-ndcY * 0.5 + 0.5) * H;
-          el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
+          const ndcX = (qx * baseF) / asp / w;
+          const ndcY = ((qy + 0.22) * baseF) / w;
+          const scrX = clamp((ndcX * 0.5 + 0.5) * W, 36, W - 36);
+          const scrY = clamp((-ndcY * 0.5 + 0.5) * H, 76, H - 76);
+          el.style.transform = `translate3d(${scrX.toFixed(1)}px, ${scrY.toFixed(1)}px, 0)`;
+          const sideX = scrX > W * 0.55 ? "left" : "right";
+          const sideY = scrY > H * 0.55 ? "top" : "bottom";
+          if (el.dataset.sideX !== sideX) el.dataset.sideX = sideX;
+          if (el.dataset.sideY !== sideY) el.dataset.sideY = sideY;
         }
       }
 
-      rafId = requestAnimationFrame(frameLoop);
+      if (!reduceMotion) rafId = requestAnimationFrame(frameLoop);
     };
 
     rafId = requestAnimationFrame(frameLoop);
+    loopReady = true;
 
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+      window.removeEventListener("wheel", onWheel);
+      // Release GPU resources so switching species doesn't leak memory.
+      gl.deleteBuffer(B.pts.b);
+      gl.deleteBuffer(B.hair.b);
+      gl.deleteBuffer(B.conn.b);
+      gl.deleteProgram(prog);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
     };
-  }, [speciesIndex]);
+  }, [speciesIndex, paletteIndex, didDragRef, onThemeChange]);
 
   return (
     <canvas

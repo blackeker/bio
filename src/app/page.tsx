@@ -41,7 +41,9 @@ export default function HomePage() {
   const [hoveredId, setHoveredId] = useState<HotspotId | null>(null);
   const [pinnedId, setPinnedId] = useState<HotspotId | null>(null);
   const [paused, setPaused] = useState(false);
-  const [species, setSpecies] = useState<number>(() => Math.floor(Math.random() * 4));
+  // Start with null so the server and the client's first render match (no hydration
+  // mismatch from Math.random()); the species is picked right after mount.
+  const [species, setSpecies] = useState<number | null>(null);
   const [theme, setTheme] = useState<FlowerTheme>("rose");
   const [sparkles, setSparkles] = useState<{ id: number; x: number; y: number }[]>([]);
   const [time, setTime] = useState<string>("");
@@ -53,6 +55,10 @@ export default function HomePage() {
   const [syncedLyrics, setSyncedLyrics] = useState<ParsedLine[] | null>(null);
   const [plainLyrics, setPlainLyrics] = useState<string[] | null>(null);
   const lastTrackKey = useRef<string>("");
+
+  useEffect(() => {
+    setSpecies(Math.floor(Math.random() * 4));
+  }, []);
 
   useEffect(() => {
     const updateTime = () => {
@@ -139,8 +145,11 @@ export default function HomePage() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
       if (e.key === " ") {
+        // Let focused buttons/links handle their own Space activation.
+        if (target?.closest("button, a")) return;
         e.preventDefault();
         setPaused((p) => !p);
       } else if (e.key === "Escape") {
@@ -299,18 +308,20 @@ export default function HomePage() {
   };
 
   return (
-    <div
+    <main
       onClick={handleCanvasClick}
       className="relative min-h-screen w-full overflow-hidden flex flex-col justify-between p-6 sm:p-8 select-none bg-[#070507] text-rose-50"
     >
       {/* Fullscreen Interactive 3D WebGL Flower */}
-      <WebGLCanvas
-        paused={paused}
-        bpm={music?.isPlaying ? music.bpm : 0}
-        speciesIndex={species}
-        onThemeChange={setTheme}
-        hotspotRefs={hotspotRefs}
-      />
+      {species !== null && (
+        <WebGLCanvas
+          paused={paused}
+          bpm={music?.isPlaying ? music.bpm : 0}
+          speciesIndex={species}
+          onThemeChange={setTheme}
+          hotspotRefs={hotspotRefs}
+        />
+      )}
 
       {/* Visitor Light-Dust Sparkles */}
       <AnimatePresence>
@@ -376,7 +387,7 @@ export default function HomePage() {
               ref={(el) => {
                 hotspotRefs.current[id] = el;
               }}
-              className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 pointer-events-auto"
+              className="absolute top-0 left-0 pointer-events-auto"
               onMouseEnter={() => setHoveredId(id)}
               onMouseLeave={() => setHoveredId((prev) => (prev === id ? null : prev))}
             >
@@ -432,12 +443,14 @@ export default function HomePage() {
 
         <div className="flex items-center gap-2.5 pointer-events-auto">
           <button
-            onClick={() => setSpecies((s) => (s + 1) % 4)}
+            onClick={() => setSpecies((s) => (s === null ? 0 : (s + 1) % 4))}
             title="Çiçek Türünü Değiştir"
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#100b0d]/85 border border-white/10 text-xs text-zinc-200 hover:text-white transition-colors"
           >
             <Flower2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{FLOWER_SPECIES_NAMES[species]}</span>
+            <span className="hidden sm:inline">
+              {species !== null ? FLOWER_SPECIES_NAMES[species] : ""}
+            </span>
           </button>
 
           <button
@@ -459,6 +472,6 @@ export default function HomePage() {
 
       {/* Message Modal */}
       <MessageDrawer isOpen={isMessageOpen} onClose={() => setMessageOpen(false)} />
-    </div>
+    </main>
   );
 }
