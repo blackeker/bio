@@ -441,3 +441,19 @@ a, button {
   line-height: 16px;
 }
 
+/* Viewport-aware 3D hotspot popover placement */
+.hotspot-popover {
+  left: 0;
+  top: 1.25rem;
+}
+
+[data-side-x="left"] > .hotspot-popover {
+  left: auto;
+  right: 0;
+}
+
+[data-side-y="top"] > .hotspot-popover {
+  top: auto;
+  bottom: 1.25rem;
+}
+

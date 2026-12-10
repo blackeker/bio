@@ -12,14 +12,14 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center text-center p-6 space-y-4">
-      <h2 className="text-4xl font-extrabold text-white">404</h2>
-      <p className="text-zinc-400 text-sm">Aradığınız sayfa bulunamadı.</p>
+    <div className="min-h-screen bg-[#070709] flex flex-col items-center justify-center text-center p-6 space-y-4">
+      <p className="text-xs font-mono text-zinc-500">404</p>
+      <h2 className="text-lg font-semibold text-zinc-100">Aradığınız sayfa bulunamadı</h2>
       <Link
         href="/"
-        className="px-4 py-2 rounded-xl bg-indigo-600/30 border border-indigo-500/30 text-indigo-300 text-sm hover:bg-indigo-600/40 transition-colors"
+        className="px-4 py-2 rounded-lg bg-zinc-100 text-zinc-950 text-xs font-medium hover:bg-white transition-colors"
       >
-        Ana Sayfaya Dön
+        Ana sayfaya dön
       </Link>
     </div>
   );

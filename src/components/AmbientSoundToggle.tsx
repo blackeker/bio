@@ -1,19 +1,33 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { CloudRain, Volume2, VolumeX, Sparkles } from "lucide-react";
+import { CloudRain, Volume2 } from "lucide-react";
 import { ambientSound } from "@/lib/ambientSound";
 import { soundEffects } from "@/lib/sounds";
+import { FlowerTheme, THEME_BY_ID } from "@/lib/flowerTheme";
 
-export const AmbientSoundToggle: React.FC = () => {
+interface AmbientSoundToggleProps {
+  theme?: FlowerTheme;
+}
+
+export const AmbientSoundToggle: React.FC<AmbientSoundToggleProps> = ({ theme = "rose" }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(35);
   const [showSlider, setShowSlider] = useState(false);
+  const activeTheme = THEME_BY_ID[theme];
+
+  useEffect(() => {
+    setIsPlaying(ambientSound.getIsPlaying());
+    const syncState = () => setIsPlaying(ambientSound.getIsPlaying());
+    window.addEventListener("ambient-sound-sync", syncState);
+    return () => window.removeEventListener("ambient-sound-sync", syncState);
+  }, []);
 
   const toggleSound = () => {
     soundEffects.click();
     const playing = ambientSound.toggle();
     setIsPlaying(playing);
+    window.dispatchEvent(new Event("ambient-sound-sync"));
   };
 
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -24,40 +38,28 @@ export const AmbientSoundToggle: React.FC = () => {
 
   return (
     <div
+      data-ui-panel
       className="relative flex items-center"
       onMouseEnter={() => setShowSlider(true)}
       onMouseLeave={() => setShowSlider(false)}
     >
       <button
+        type="button"
         onClick={toggleSound}
-        className={`flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all duration-300 text-xs font-mono ${
+        className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs transition-colors ${
           isPlaying
-            ? "bg-cyan-500/15 border-cyan-400/30 text-cyan-200 shadow-[0_0_15px_rgba(6,182,212,0.25)]"
-            : "bg-white/5 hover:bg-white/10 border-white/10 text-zinc-400 hover:text-zinc-200"
+            ? `${activeTheme.badgeBg}`
+            : "bg-[#0d0d10]/88 hover:bg-white/[0.06] border-white/[0.08] text-zinc-400 hover:text-zinc-200"
         }`}
-        title="Rahatlatıcı Yağmur Ambiyansı (Aç / Kapat)"
+        title="Yağmur ambiyansı (Aç / Kapat)"
       >
-        <CloudRain
-          className={`w-3.5 h-3.5 ${
-            isPlaying ? "text-cyan-400 animate-pulse" : "text-zinc-400"
-          }`}
-        />
-        <span className="hidden sm:inline">
-          {isPlaying ? "Yağmur Açık" : "Ambiyans"}
-        </span>
-
-        {isPlaying && (
-          <div className="flex items-end gap-0.5 h-2.5 ml-0.5">
-            <span className="w-0.5 bg-cyan-400 rounded-full animate-bounce h-1.5" style={{ animationDuration: "0.6s" }} />
-            <span className="w-0.5 bg-cyan-400 rounded-full animate-bounce h-2.5" style={{ animationDuration: "0.8s", animationDelay: "150ms" }} />
-            <span className="w-0.5 bg-cyan-400 rounded-full animate-bounce h-2" style={{ animationDuration: "0.7s", animationDelay: "300ms" }} />
-          </div>
-        )}
+        <CloudRain className="w-3.5 h-3.5 shrink-0" />
+        <span className="hidden sm:inline">{isPlaying ? "Yağmur açık" : "Ambiyans"}</span>
+        {isPlaying && <span className={`w-1.5 h-1.5 rounded-full ${activeTheme.dot}`} />}
       </button>
 
-      {/* Floating Volume Slider on Hover */}
       {showSlider && (
-        <div className="absolute right-0 top-full mt-2 p-2.5 rounded-xl bg-[#0e0e13]/95 border border-white/15 backdrop-blur-xl shadow-2xl flex items-center gap-2 z-50 min-w-[140px] animate-in fade-in slide-in-from-top-1 duration-200">
+        <div className="absolute right-0 bottom-full mb-2 p-2.5 rounded-xl bg-[#0c0c0f]/95 border border-white/[0.09] backdrop-blur-md shadow-2xl flex items-center gap-2.5 z-50 min-w-[152px]">
           <Volume2 className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
           <input
             type="range"
@@ -65,9 +67,10 @@ export const AmbientSoundToggle: React.FC = () => {
             max="100"
             value={volume}
             onChange={handleVolumeChange}
-            className="w-full h-1 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-cyan-400"
+            aria-label="Ambiyans ses seviyesi"
+            className="w-full h-1 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-zinc-200"
           />
-          <span className="text-[10px] font-mono text-zinc-400 w-6 text-right shrink-0">
+          <span className="text-[11px] font-mono tabular-nums text-zinc-400 w-8 text-right shrink-0">
             {volume}%
           </span>
         </div>
@@ -75,4 +78,3 @@ export const AmbientSoundToggle: React.FC = () => {
     </div>
   );
 };
-
