@@ -5,7 +5,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   WebGLCanvas,
   FLOWER_HOTSPOTS,
-  FLOWER_SPECIES_NAMES,
+  SCENE_OBJECT_NAMES,
+  SCENE_OBJECT_COUNT,
+  SCENE_OBJECT_HINTS,
   FlowerTheme,
 } from "@/components/WebGLCanvas";
 import {
@@ -16,6 +18,7 @@ import {
 import { SpotifyTrackData } from "@/components/MusicSection";
 import { MessageDrawer } from "@/components/MessageDrawer";
 import { CommandPalette } from "@/components/CommandPalette";
+import { SectionsSheet } from "@/components/SectionsSheet";
 import { AmbientSoundToggle } from "@/components/AmbientSoundToggle";
 import { ambientSound } from "@/lib/ambientSound";
 import {
@@ -24,6 +27,9 @@ import {
   ArrowUpRight,
   Music2,
   Flower2,
+  Gem,
+  Orbit,
+  Sparkles,
   Terminal,
   Copy,
   Check,
@@ -31,6 +37,7 @@ import {
   RotateCcw,
   X,
   CloudRain,
+  LayoutGrid,
 } from "lucide-react";
 import { bioConfig } from "@/config/bio";
 
@@ -77,6 +84,13 @@ const LANG_COLORS: Record<string, string> = {
   CSS: "#663399",
 };
 
+function ObjectGlyph({ index, className }: { index: number; className?: string }) {
+  if (index === 4) return <Gem className={className} />;
+  if (index === 5) return <Orbit className={className} />;
+  if (index === 6) return <Sparkles className={className} />;
+  return <Flower2 className={className} />;
+}
+
 function parseLrc(lrc: string): ParsedLine[] {
   const lines: ParsedLine[] = [];
   const regex = /\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)/;
@@ -104,6 +118,7 @@ function formatMs(ms?: number): string {
 export default function HomePage() {
   const [isMessageOpen, setMessageOpen] = useState(false);
   const [isPaletteOpen, setPaletteOpen] = useState(false);
+  const [isSectionsOpen, setSectionsOpen] = useState(false);
   const [hoveredId, setHoveredId] = useState<HotspotId | null>(null);
   const [pinnedId, setPinnedId] = useState<HotspotId | null>(null);
   const [paused, setPaused] = useState(false);
@@ -134,7 +149,7 @@ export default function HomePage() {
   const [github, setGithub] = useState<GitHubSummary | null>(null);
 
   useEffect(() => {
-    const initialSpecies = Math.floor(Math.random() * 4);
+    const initialSpecies = Math.floor(Math.random() * SCENE_OBJECT_COUNT);
     const initialPalette = SPECIES_DEFAULT_PALETTE[initialSpecies];
     setSpecies(initialSpecies);
     setPaletteIndex(initialPalette);
@@ -283,7 +298,7 @@ export default function HomePage() {
 
   const cycleSpecies = useCallback(() => {
     setSpecies((prev) => {
-      const next = prev === null ? 0 : (prev + 1) % 4;
+      const next = prev === null ? 0 : (prev + 1) % SCENE_OBJECT_COUNT;
       const defaultPal = SPECIES_DEFAULT_PALETTE[next];
       setPaletteIndex(defaultPal);
       setTheme(FLOWER_THEMES[defaultPal].id);
@@ -311,7 +326,7 @@ export default function HomePage() {
   // Global keyboard shortcuts (Space, Escape, R, 1-4)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isMessageOpen || isPaletteOpen) return;
+      if (isMessageOpen || isPaletteOpen || isSectionsOpen) return;
       const target = e.target instanceof HTMLElement ? e.target : null;
       if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
 
@@ -321,6 +336,8 @@ export default function HomePage() {
         setPaused((p) => !p);
       } else if (e.key === "Escape") {
         setPinnedId(null);
+      } else if (e.key.toLowerCase() === "b" && !e.ctrlKey && !e.metaKey) {
+        setSectionsOpen(true);
       } else if (e.key.toLowerCase() === "r" && !e.ctrlKey && !e.metaKey) {
         resetCamera();
       } else if (["1", "2", "3", "4"].includes(e.key) && !e.ctrlKey && !e.metaKey) {
@@ -333,7 +350,7 @@ export default function HomePage() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isMessageOpen, isPaletteOpen, resetCamera]);
+  }, [isMessageOpen, isPaletteOpen, isSectionsOpen, resetCamera]);
 
   // Compute synced lyrics lines
   let leftLines: { text: string; active?: boolean }[] = [];
@@ -944,16 +961,24 @@ export default function HomePage() {
             })}
           </div>
 
-          {/* Species Cycler */}
+          {/* Scene Object Cycler */}
           <button
             type="button"
             onClick={cycleSpecies}
-            title="Çiçek türünü değiştir"
+            title={
+              species !== null && SCENE_OBJECT_HINTS[species]
+                ? `${SCENE_OBJECT_NAMES[species]} — ${SCENE_OBJECT_HINTS[species]}`
+                : "Sahne nesnesini değiştir"
+            }
+            aria-label="Sahne nesnesini değiştir"
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0d0d10]/88 hover:bg-white/[0.06] border border-white/[0.08] text-xs text-zinc-200 hover:text-white transition-colors"
           >
-            <Flower2 className={`w-3.5 h-3.5 ${activeTheme.accentText}`} />
+            <ObjectGlyph
+              index={species ?? 0}
+              className={`w-3.5 h-3.5 ${activeTheme.accentText}`}
+            />
             <span className="hidden sm:inline">
-              {species !== null ? FLOWER_SPECIES_NAMES[species] : "Çiçek"}
+              {species !== null ? SCENE_OBJECT_NAMES[species] : "Nesne"}
             </span>
           </button>
 
@@ -983,6 +1008,16 @@ export default function HomePage() {
           </button>
 
           {/* Contact CTA */}
+          <button
+            type="button"
+            onClick={() => setSectionsOpen(true)}
+            title="Tüm bölümler (B)"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0d0d10]/88 hover:bg-white/[0.06] border border-white/[0.08] text-xs text-zinc-200 hover:text-white transition-colors"
+          >
+            <LayoutGrid className="w-3.5 h-3.5 text-zinc-400" />
+            <span className="hidden sm:inline">Bölümler</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setMessageOpen(true)}
@@ -1110,19 +1145,33 @@ export default function HomePage() {
         theme={theme}
       />
 
+      {/* Full Sections Sheet */}
+      <SectionsSheet
+        isOpen={isSectionsOpen}
+        onClose={() => setSectionsOpen(false)}
+        theme={theme}
+        github={github}
+        discord={discord}
+        music={music}
+        objectName={species !== null ? SCENE_OBJECT_NAMES[species] : "Zambak"}
+        paletteLabel={activeTheme.label}
+        onOpenMessage={() => setMessageOpen(true)}
+      />
+
       {/* Integrated Command Palette */}
       <CommandPalette
         isOpen={isPaletteOpen}
         onOpenChange={setPaletteOpen}
         onOpenMessage={() => setMessageOpen(true)}
         theme={theme}
-        speciesName={species !== null ? FLOWER_SPECIES_NAMES[species] : "Zambak"}
+        speciesName={species !== null ? SCENE_OBJECT_NAMES[species] : "Zambak"}
         paletteLabel={activeTheme.label}
         paused={paused}
         onCycleSpecies={cycleSpecies}
         onCyclePalette={cyclePalette}
         onTogglePause={() => setPaused((p) => !p)}
         onResetCamera={resetCamera}
+        onOpenSections={() => setSectionsOpen(true)}
         onSelectHotspot={(id) => setPinnedId(id)}
       />
     </main>

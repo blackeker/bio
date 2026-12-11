@@ -86,6 +86,8 @@ export const THEME_BY_ID: Record<FlowerTheme, ThemeTokens> = {
   rose: FLOWER_THEMES[3],
 };
 
-// Natural default palette index for each species:
-// 0: Zambak -> Buz Mavisi (0), 1: Gül -> Kızıl Sakura (3), 2: Ayçiçeği -> Altın Kehribar (2), 3: Sakura -> Gece Lavantası (1)
-export const SPECIES_DEFAULT_PALETTE = [0, 3, 2, 1] as const;
+// Natural default palette index for each scene object:
+// 0: Zambak -> Buz Mavisi (0), 1: Gül -> Kızıl Sakura (3), 2: Ayçiçeği -> Altın Kehribar (2),
+// 3: Sakura -> Gece Lavantası (1), 4: Kristal -> Buz Mavisi (0),
+// 5: Orbit -> Gece Lavantası (1), 6: Galaksi -> Altın Kehribar (2)
+export const SPECIES_DEFAULT_PALETTE = [0, 3, 2, 1, 0, 1, 2] as const;

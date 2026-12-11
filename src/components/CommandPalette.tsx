@@ -24,6 +24,7 @@ import {
   User,
   Music2,
   GitBranch,
+  LayoutGrid,
 } from "lucide-react";
 
 interface CommandItem {
@@ -47,6 +48,7 @@ interface CommandPaletteProps {
   onCyclePalette?: () => void;
   onTogglePause?: () => void;
   onResetCamera?: () => void;
+  onOpenSections?: () => void;
   onSelectHotspot?: (id: "profile" | "music" | "projects" | "github") => void;
 }
 
@@ -62,6 +64,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onCyclePalette,
   onTogglePause,
   onResetCamera,
+  onOpenSections,
   onSelectHotspot,
 }) => {
   const [internalOpen, setInternalOpen] = useState(false);
@@ -175,8 +178,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       ? [
           {
             id: "species",
-            title: `Çiçek türünü değiştir (${speciesName})`,
-            description: "Zambak, Gül, Ayçiçeği ve Sakura arasında geçiş yap",
+            title: `Sahne nesnesini değiştir (${speciesName})`,
+            description: "Çiçekler, kristal, orbit ve galaksi arasında geçiş yap",
             icon: Flower2,
             action: () => {
               onCycleSpecies();
@@ -191,7 +194,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           {
             id: "palette",
             title: `Renk paletini değiştir (${paletteLabel})`,
-            description: "3B çiçek ve arayüz vurgu rengini değiştir",
+            description: "3B sahne ve arayüz vurgu rengini değiştir",
             icon: Palette,
             action: () => {
               onCyclePalette();
@@ -228,6 +231,21 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               setIsOpen(false);
             },
             shortcut: "R",
+          },
+        ]
+      : []),
+    ...(onOpenSections
+      ? [
+          {
+            id: "sections",
+            title: "Tüm bölümleri aç",
+            description: "Hakkımda, yetenekler, projeler ve bağlantılar tek panelde",
+            icon: LayoutGrid,
+            action: () => {
+              onOpenSections();
+              setIsOpen(false);
+            },
+            shortcut: "BÖL",
           },
         ]
       : []),

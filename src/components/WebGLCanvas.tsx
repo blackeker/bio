@@ -19,6 +19,26 @@ export const FLOWER_HOTSPOTS: HotspotTarget[] = [
 
 export const FLOWER_SPECIES_NAMES = ["Zambak", "Gül", "Ayçiçeği", "Sakura"] as const;
 
+// 0-3 are the flower species, 4-6 are abstract non-flower objects.
+export const SCENE_OBJECT_NAMES = [
+  "Zambak",
+  "Gül",
+  "Ayçiçeği",
+  "Sakura",
+  "Kristal",
+  "Orbit",
+  "Galaksi",
+] as const;
+
+export const FLOWER_SPECIES_COUNT = FLOWER_SPECIES_NAMES.length;
+export const SCENE_OBJECT_COUNT = SCENE_OBJECT_NAMES.length;
+
+export const SCENE_OBJECT_HINTS: Record<number, string> = {
+  4: "Işıldayan kristal kümesi",
+  5: "Yörüngelerinde dönen enerji küresi",
+  6: "Sarmal bir galaksi diski",
+};
+
 interface WebGLCanvasProps {
   paused?: boolean;
   bpm?: number;
@@ -700,6 +720,290 @@ export function WebGLCanvas({
       addStamens(fr, L * 0.55);
     }
 
+    // ---------- Non-flower scene objects ----------
+
+    /**
+     * Faceted crystal shard: a hexagonal prism body capped by a sharp apex,
+     * with flat shaded facets and a thin bright bevel along each edge.
+     */
+    function addCrystal(
+      origin: number[],
+      axis: number[],
+      L: number,
+      rad: number,
+      coreCol: number[],
+      edgeCol: number[]
+    ) {
+      const fr = frame(origin, axis);
+      const sides = 6;
+      const spin = rnd(0, TAU);
+      const ring = (z: number, rr: number) =>
+        Array.from({ length: sides }, (_, i) => {
+          const a = spin + (i / sides) * TAU;
+          return [Math.cos(a) * rr, Math.sin(a) * rr, z];
+        });
+
+      const zBody = L * 0.62;
+      const rBase = rad * 0.78;
+      const rTop = rad * 0.92;
+      const lower = ring(0, rBase);
+      const upper = ring(zBody, rTop);
+      const apex: number[] = [rnd(-0.02, 0.02) * rad, rnd(-0.02, 0.02) * rad, L];
+      const foot: number[] = [0, 0, -L * 0.16];
+
+      const facet = (tri: number[][], tone: number, density: number) => {
+        const [p0, p1, p2] = tri;
+        let n = norm(
+          cross(
+            [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]],
+            [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]]
+          )
+        );
+        if (n[2] < 0) n = [-n[0], -n[1], -n[2]];
+        // Crystals are translucent, so keep plenty of ambient and only
+        // let the lit facets jump brighter.
+        const lit = 0.62 + 0.55 * Math.max(0, fr.dir(n)[0] * LIGHT[0] + fr.dir(n)[1] * LIGHT[1] + fr.dir(n)[2] * LIGHT[2]);
+        for (let k = 0; k < density; k++) {
+          let u = rand();
+          let v = rand();
+          if (u + v > 1) {
+            u = 1 - u;
+            v = 1 - v;
+          }
+          const p = [0, 1, 2].map(
+            (q) => p0[q] + (p1[q] - p0[q]) * u + (p2[q] - p0[q]) * v
+          );
+          // Flat facets: shading is constant, only a soft sheen varies.
+          const sheen = 0.94 + 0.1 * rand();
+          const tint = mix3(coreCol, edgeCol, tone);
+          put(
+            PTS,
+            fr.pt(p),
+            tint.map((x) => Math.min(1, x * lit * sheen)),
+            [0, 0, 0],
+            rand(),
+            0
+          );
+          if (k % 40 === 0) surfSamples.push(fr.pt(p));
+        }
+      };
+
+      for (let i = 0; i < sides; i++) {
+        const j = (i + 1) % sides;
+        // Prism side: two triangles form a clean quad.
+        facet([lower[i], lower[j], upper[j]], 0.35, 1800);
+        facet([lower[i], upper[j], upper[i]], 0.35, 1800);
+        // Tapered tip.
+        facet([upper[i], upper[j], apex], 0.05, 2200);
+        // Underside cap, mostly hidden but keeps the base solid.
+        facet([lower[i], foot, lower[j]], 0.8, 420);
+      }
+
+      // Bright bevel line along each vertical edge: makes facets pop.
+      for (let i = 0; i < sides; i++) {
+        const a = upper[i];
+        const b = lower[i];
+        for (let k = 0; k < 260; k++) {
+          const t = rand();
+          const p = [0, 1, 2].map((q) => b[q] + (a[q] - b[q]) * t);
+          const outward = norm([p[0], p[1], 0.15]);
+          const P = fr.pt([p[0] + outward[0] * rad * 0.02, p[1] + outward[1] * rad * 0.02, p[2]]);
+          put(
+            PTS,
+            P,
+            mix3(coreCol, edgeCol, 0.45).map((x) => Math.min(1, x * 1.12)),
+            [0, 0, 0],
+            rand(),
+            0
+          );
+        }
+        // Tip highlight
+        for (let k = 0; k < 90; k++) {
+          const t = Math.pow(rand(), 1.4);
+          const p = [0, 1, 2].map((q) => a[q] + (apex[q] - a[q]) * t);
+          put(
+            PTS,
+            fr.pt(p),
+            mix3(coreCol, [1, 1, 1], 0.22 * (1 - t)).map((x) => Math.min(1, x * 1.08)),
+            [0, 0, 0],
+            rand(),
+            0
+          );
+        }
+      }
+
+      // Subtle inner glow so the shard reads as translucent, not hollow.
+      for (let k = 0; k < 900; k++) {
+        const t = Math.pow(rand(), 0.8);
+        const j = rad * 0.16 * (1 - t * 0.75);
+        const p = [rnd(-j, j), rnd(-j, j), t * L * 0.6];
+        put(
+          PTS,
+          fr.pt(p),
+          mix3(coreCol, [1, 1, 1], 0.2).map((x) => Math.min(1, x * 0.9)),
+          [0, 0, 0],
+          rand(),
+          0
+        );
+      }
+    }
+
+    // Occluding sphere used by the "Orbit" object: back-facing and interior
+    // points are dropped so the planet reads as a solid body instead of a
+    // transparent tangle of dots.
+    let sphereCull: { c: number[]; r: number } | null = null;
+
+    /** Energy sphere with subtle latitude bands and thin, gapped rings. */
+    function addOrb(center: number[], R: number, shell: number[], glow: number[]) {
+      const shellPts = 42000;
+      for (let i = 0; i < shellPts; i++) {
+        // Fibonacci sphere for even coverage
+        const y = 1 - (i / shellPts) * 2;
+        const r = Math.sqrt(Math.max(0, 1 - y * y));
+        const th = i * Math.PI * (3 - Math.sqrt(5));
+        const n = [Math.cos(th) * r, y, Math.sin(th) * r];
+        // Jitter breaks up the regular lattice so the surface reads smooth.
+        const j = R * 0.016;
+        const P = [
+          center[0] + n[0] * R + rnd(-j, j),
+          center[1] + n[1] * R + rnd(-j, j),
+          center[2] + n[2] * R + rnd(-j, j),
+        ];
+        // Faint cloud banding, warm at the equator, cooler toward the poles.
+        const band = Math.sin(y * 6.2 + 0.6) * 0.5 + 0.5;
+        const polar = Math.pow(Math.abs(y), 1.6);
+        let c = mix3(shell, glow, 0.1 + 0.26 * band * (1 - polar * 0.75));
+        c = mix3(c, [1, 1, 1], 0.05 + 0.05 * rand());
+        put(PTS, P, c, [0, 0, 0], rand(), 0);
+        if (i % 40 === 0) surfSamples.push(P);
+      }
+
+      // Thin rings: slightly eccentric, with gaps and density falloff.
+      const ringSpecs = [
+        { r0: 1.36, r1: 1.5, bright: 0.8, tilt: 0.2 },
+        { r0: 1.56, r1: 1.63, bright: 0.45, tilt: 0.24 },
+        { r0: 1.72, r1: 1.9, bright: 0.6, tilt: 0.28 },
+      ];
+      for (let ring = 0; ring < ringSpecs.length; ring++) {
+        const spec = ringSpecs[ring];
+        const ct = Math.cos(spec.tilt);
+        const st = Math.sin(spec.tilt);
+        const count = 7000;
+        for (let i = 0; i < count; i++) {
+          const a = rnd(0, TAU);
+          const rr = R * (spec.r0 + (spec.r1 - spec.r0) * Math.pow(rand(), 0.7));
+          const ecc = 1 + 0.03 * Math.cos(a * 2 + ring);
+          const x = Math.cos(a) * rr * ecc;
+          const z = Math.sin(a) * rr;
+          const thick = R * 0.006 * (0.4 + rand());
+          const local = [
+            x,
+            rnd(-thick, thick) + z * st * 0.35,
+            z * ct,
+          ];
+          const P = [center[0] + local[0], center[1] + local[1], center[2] + local[2]];
+
+          // Planet shadow: cast a cylinder along the light direction.
+          let shadow = 1;
+          const along = local[0] * LIGHT[0] + local[1] * LIGHT[1] + local[2] * LIGHT[2];
+          if (along < 0) {
+            const perp0 = local[0] - along * LIGHT[0];
+            const perp1 = local[1] - along * LIGHT[1];
+            const perp2 = local[2] - along * LIGHT[2];
+            const perpDist = Math.hypot(perp0, perp1, perp2);
+            shadow = smooth(R * 0.92, R * 1.06, perpDist) * 0.82 + 0.18;
+          }
+
+          const density = 0.55 + 0.45 * Math.sin(a * 7 + ring * 2);
+          const c = mix3(glow, [1, 1, 1], 0.22 * spec.bright).map((v) =>
+            Math.min(1, v * (0.55 + 0.55 * density) * spec.bright * shadow)
+          );
+          put(PTS, P, c, [0, 0, 0], rand(), 0);
+          if (i % 26 === 0) surfSamples.push(P);
+        }
+      }
+
+      sphereCull = { c: [center[0], center[1], center[2]], r: R };
+    }
+
+    /** Spiral galaxy: warm bulge, cool outer arms, dust lanes and star knots. */
+    function addGalaxy(center: number[], L: number) {
+      const arms = 3;
+      const spin = 2.9;
+      const count = 76000;
+      // Tilt the disc plane toward the viewer so the spiral reads face-on.
+      const ct = Math.cos(0.95);
+      const st = Math.sin(0.95);
+      const tilt = (p: number[]) => [
+        center[0] + p[0],
+        center[1] + p[1] * ct + p[2] * st,
+        center[2] - p[1] * st + p[2] * ct,
+      ];
+
+      const CORE = [1.0, 0.94, 0.8];
+      const INNER = [1.0, 0.86, 0.62];
+      const MID = [0.86, 0.84, 0.92];
+      const OUTER = [0.62, 0.74, 1.0];
+      const KNOT = [1.0, 0.66, 0.82];
+
+      for (let i = 0; i < count; i++) {
+        const t = Math.pow(rand(), 0.68);
+        const arm = (rand() * arms) | 0;
+        const spread = (1 - t * 0.62) * 0.3;
+        const a = (arm / arms) * TAU + t * spin + rnd(-spread, spread);
+        const r = L * (0.03 + t * 1.04) * rnd(0.975, 1.025);
+        const thick = L * (0.006 + 0.045 * (1 - t));
+        const P = tilt([
+          Math.cos(a) * r + rnd(-0.01, 0.01),
+          rnd(-thick, thick),
+          Math.sin(a) * r + rnd(-0.01, 0.01),
+        ]);
+
+        let c: number[];
+        if (t < 0.1) c = mix3(CORE, INNER, t / 0.1);
+        else if (t < 0.3) c = mix3(INNER, MID, (t - 0.1) / 0.2);
+        else c = mix3(MID, OUTER, smooth(0.3, 0.95, t));
+
+        // Dust lanes cut darker streaks just inside each arm.
+        if (rand() < 0.07) c = mix3(c, [0.32, 0.28, 0.38], 0.55);
+        // Star-forming knots pop warm pink along the mid arms.
+        if (t > 0.25 && t < 0.7 && rand() < 0.012) {
+          c = KNOT;
+        }
+        // Cloud clumping: gentle brightness variation along each arm.
+        const clump =
+          0.82 +
+          0.14 * Math.sin(a * 9.0 + arm * 2.1) * Math.sin(a * 3.4 - 1.1) +
+          0.08 * Math.sin(a * 23.0 + t * 12.0);
+        const edgeFade = 1 - smooth(0.86, 1.0, t) * 0.4;
+        const sh = Math.max(0.62, rnd(0.78, 1.2) * (0.62 + 0.55 * (1 - t)) * clump) * edgeFade;
+        put(PTS, P, c.map((x) => Math.min(1, x * sh)), [0, 0, 0], rand(), 0);
+        if (i % 70 === 0) surfSamples.push(P);
+      }
+
+      // Soft inter-arm haze, fading toward the rim.
+      for (let i = 0; i < 16000; i++) {
+        const t = Math.pow(rand(), 1.7);
+        const a = rnd(0, TAU);
+        const r = L * (0.05 + t * 0.94);
+        const P = tilt([Math.cos(a) * r, rnd(-1, 1) * L * 0.012, Math.sin(a) * r]);
+        const fade = 1 - smooth(0.42, 0.98, t);
+        const c = mix3([0.3, 0.3, 0.42], OUTER, 0.3 * rand()).map((x) =>
+          Math.min(1, x * 0.34 * fade)
+        );
+        put(PTS, P, c, [0, 0, 0], rand(), 0);
+      }
+
+      // Bright bulge.
+      for (let i = 0; i < 12000; i++) {
+        const d = norm([rnd(-1, 1), rnd(-1, 1) * 0.42, rnd(-1, 1)]);
+        const rr = L * 0.2 * Math.pow(rand(), 1.8);
+        const P = tilt([d[0] * rr, d[1] * rr, d[2] * rr]);
+        const c = mix3(CORE, [1, 1, 1], 0.25 + 0.4 * rand());
+        put(PTS, P, c, [0, 0, 0], rand(), 0);
+      }
+    }
+
     const activeHotspots: HotspotTarget[] = [
       { id: "profile", pos: [-0.52, 0.8, 0] },
       { id: "music", pos: [0.52, 0.18, 0.28] },
@@ -710,8 +1014,8 @@ export function WebGLCanvas({
     function buildScene() {
       const species =
         typeof speciesIndex === "number"
-          ? ((speciesIndex % 4) + 4) % 4
-          : Math.floor(Math.random() * 4);
+          ? ((speciesIndex % SCENE_OBJECT_COUNT) + SCENE_OBJECT_COUNT) % SCENE_OBJECT_COUNT
+          : Math.floor(Math.random() * SCENE_OBJECT_COUNT);
       const root = [0.12, -2.5, -0.35];
 
       if (species === 0) {
@@ -774,7 +1078,7 @@ export function WebGLCanvas({
         }
         addLeaf([-0.2, -0.7, -0.3], [-0.5, 0.6, 0.3], 0.4, 1.0);
         addLeaf([0.2, -1.0, -0.3], [0.5, 0.5, 0.3], 2.8, 0.95);
-      } else {
+      } else if (species === 3) {
         // Species 3: Sakura / Cherry Blossom Branch
         const blossoms = [
           { c: [-0.45, 0.75, 0.1], a: [-0.3, 0.2, 0.93], L: 0.72 },
@@ -795,30 +1099,64 @@ export function WebGLCanvas({
         }
         addLeaf([0.1, 0.6, -0.25], [0.4, 0.8, 0.2], 0.3, 0.75);
         addLeaf([-0.2, -0.4, -0.25], [-0.4, 0.7, 0.3], 2.4, 0.75);
+      } else if (species === 4) {
+        // Object 4: Faceted crystal cluster
+        activeHotspots[0].pos = [-0.55, 0.9, 0.15];
+        activeHotspots[1].pos = [0.62, 0.35, 0.2];
+        activeHotspots[2].pos = [-0.55, -0.7, 0.2];
+        activeHotspots[3].pos = [0.3, 1.15, -0.05];
+        const core = mix3(C.pale, C.nectar, 0.28);
+        const edge = mix3(C.pink, C.crimson, 0.5);
+        const shards = [
+          { c: [-0.16, -0.72, 0.02], a: [-0.07, 0.995, 0.07], L: 1.85, r: 0.26 },
+          { c: [-0.5, -0.78, 0.16], a: [-0.26, 0.955, 0.14], L: 1.15, r: 0.17 },
+          { c: [0.42, -0.8, 0.06], a: [0.24, 0.96, 0.12], L: 1.32, r: 0.19 },
+          { c: [0.1, -0.86, 0.3], a: [0.1, 0.93, 0.35], L: 0.82, r: 0.14 },
+          { c: [-0.28, -0.9, 0.3], a: [-0.14, 0.9, 0.4], L: 0.62, r: 0.12 },
+        ];
+        for (const s of shards) addCrystal(s.c, s.a, s.L, s.r, core, edge);
+      } else if (species === 5) {
+        // Object 5: Orbiting energy sphere
+        activeHotspots[0].pos = [-0.85, 0.5, 0.2];
+        activeHotspots[1].pos = [0.85, 0.15, 0.2];
+        activeHotspots[2].pos = [-0.8, -0.5, 0.2];
+        activeHotspots[3].pos = [0.35, 1.05, 0.05];
+        addOrb([0, 0.02, 0.02], 1.02, mix3(C.pink, C.pale, 0.4), mix3(C.nectar, C.pale, 0.45));
+      } else {
+        // Object 6: Spiral galaxy disc
+        activeHotspots[0].pos = [-0.9, 0.55, 0.2];
+        activeHotspots[1].pos = [0.9, 0.35, 0.2];
+        activeHotspots[2].pos = [-0.85, -0.45, 0.2];
+        activeHotspots[3].pos = [0.55, -0.6, 0.2];
+        addGalaxy([0, 0.05, 0.02], 1.15);
       }
 
-      const bins = new Map<number, number[]>();
-      const bh = 0.022;
-      surfSamples.forEach((p, i) => {
-        const k = Math.floor(p[1] / bh);
-        if (!bins.has(k)) bins.set(k, []);
-        bins.get(k)!.push(i);
-      });
-      let made = 0;
-      let guard = 0;
-      while (made < 6000 && guard++ < 200000) {
-        const a = surfSamples[(rand() * surfSamples.length) | 0];
-        const row = bins.get(Math.floor(a[1] / bh) + ((rand() * 3) | 0) - 1);
-        if (!row) continue;
-        const b = surfSamples[row[(rand() * row.length) | 0]];
-        const dx = Math.abs(a[0] - b[0]);
-        if (dx < 0.25 || dx > 1.3) continue;
-        const z = Math.min(a[2], b[2]) - rnd(0.2, 0.5);
-        const g = rnd(0.3, 0.9);
-        const col = [g, g * 0.95, g * 0.93];
-        put(CONN, [a[0], a[1], z], col, [0, 0, 0], rand(), 0);
-        put(CONN, [b[0], b[1], z], col, [0, 0, 0], rand(), 0);
-        made++;
+      // The horizontal "filament" backing is a floral depth cue; abstract
+      // objects get their own silhouette so skip it there.
+      if (species < 4) {
+        const bins = new Map<number, number[]>();
+        const bh = 0.022;
+        surfSamples.forEach((p, i) => {
+          const k = Math.floor(p[1] / bh);
+          if (!bins.has(k)) bins.set(k, []);
+          bins.get(k)!.push(i);
+        });
+        let made = 0;
+        let guard = 0;
+        while (made < 6000 && guard++ < 200000) {
+          const a = surfSamples[(rand() * surfSamples.length) | 0];
+          const row = bins.get(Math.floor(a[1] / bh) + ((rand() * 3) | 0) - 1);
+          if (!row) continue;
+          const b = surfSamples[row[(rand() * row.length) | 0]];
+          const dx = Math.abs(a[0] - b[0]);
+          if (dx < 0.25 || dx > 1.3) continue;
+          const z = Math.min(a[2], b[2]) - rnd(0.2, 0.5);
+          const g = rnd(0.3, 0.9);
+          const col = [g, g * 0.95, g * 0.93];
+          put(CONN, [a[0], a[1], z], col, [0, 0, 0], rand(), 0);
+          put(CONN, [b[0], b[1], z], col, [0, 0, 0], rand(), 0);
+          made++;
+        }
       }
     }
     buildScene();
@@ -826,6 +1164,7 @@ export function WebGLCanvas({
     const VS = `
 attribute vec3 aPos,aCol,aVec; attribute vec2 aSF;
 uniform mat3 uR; uniform float uT,uF,uAsp,uPs,uAlpha,uBias,uHair;
+uniform vec3 uSphC; uniform float uSphR; uniform float uFlow;
 varying vec4 vC;
 vec3 flow(vec3 p,float t){
   return vec3(
@@ -836,17 +1175,44 @@ vec3 flow(vec3 p,float t){
 void main(){
   float s=aSF.x,tip=aSF.y;
   vec3 p=aPos;
-  p+=0.045*flow(p,uT);
-  p+=0.012*flow(p*3.7+4.0,uT*1.9);
-  p+=0.0035*vec3(sin(uT*2.3+s*90.0),cos(uT*2.9+s*70.0),sin(uT*1.7+s*50.0));
+  p+=uFlow*0.045*flow(p,uT);
+  p+=uFlow*0.012*flow(p*3.7+4.0,uT*1.9);
+  float shimmer=mix(0.0008,0.0035,uFlow);
+  p+=shimmer*vec3(sin(uT*2.3+s*90.0),cos(uT*2.9+s*70.0),sin(uT*1.7+s*50.0));
   vec3 hv=aVec*uHair*(0.7+0.5*sin(uT*1.4+s*40.0));
   hv+=length(aVec)*0.4*vec3(sin(uT*2.1+s*61.0),cos(uT*1.7+s*47.0),sin(uT*1.3+s*29.0));
   p+=tip*hv;
   vec3 q=uR*p;
+
+  float mul=1.0;
+  if(uSphR>0.0){
+    vec3 qc=uR*uSphC;
+    vec2 rel=q.xy-qc.xy;
+    float d2=dot(rel,rel);
+    if(d2<uSphR*uSphR){
+      float dz=sqrt(uSphR*uSphR-d2);
+      // Anything behind the front shell is hidden by the body.
+      if(q.z<qc.z+dz-0.1){
+        gl_Position=vec4(0.0,0.0,2.0,1.0);
+        gl_PointSize=0.0;
+        vC=vec4(0.0);
+        return;
+      }
+      // Solid-body lighting: key light + limb darkening + rim glow + specular.
+      vec3 n=normalize(q-qc);
+      vec3 L=normalize(vec3(-0.42,0.58,0.7));
+      float diff=max(dot(n,L),0.0);
+      float ndl=diff*diff;
+      float rim=pow(1.0-max(n.z,0.0),3.0);
+      float spec=pow(max(dot(reflect(-L,n),vec3(0.0,0.0,1.0)),0.0),26.0);
+      mul=0.16+0.42*ndl+0.3*diff+0.3*rim+0.5*spec;
+    }
+  }
+
   float w=6.0-q.z;
   gl_Position=vec4(q.x*uF/uAsp,(q.y+0.22)*uF,(-q.z*0.15-uBias)*w,w);
   gl_PointSize=uPs*6.0/w;
-  vC=vec4(aCol,uAlpha*(1.0-0.45*tip));
+  vC=vec4(aCol*mul,uAlpha*(1.0-0.45*tip));
 }`;
 
     const FS = `precision mediump float; varying vec4 vC; void main(){ gl_FragColor=vC; }`;
@@ -872,7 +1238,19 @@ void main(){
     const loc: Record<string, number> = {};
     for (const n of ["aPos", "aCol", "aVec", "aSF"]) loc[n] = gl.getAttribLocation(prog, n);
     const U: Record<string, WebGLUniformLocation | null> = {};
-    for (const n of ["uR", "uT", "uF", "uAsp", "uPs", "uAlpha", "uBias", "uHair"]) {
+    for (const n of [
+      "uR",
+      "uT",
+      "uF",
+      "uAsp",
+      "uPs",
+      "uAlpha",
+      "uBias",
+      "uHair",
+      "uSphC",
+      "uSphR",
+      "uFlow",
+    ]) {
       U[n] = gl.getUniformLocation(prog, n);
     }
 
@@ -1055,6 +1433,14 @@ void main(){
         Math.max(1.6, (Math.min(cv.height, cv.width * 1.2) / 900) * 2.5 * Math.sqrt(cam.zoom))
       );
       gl.uniform1f(U.uHair, 1.0 + 0.45 * Math.sin(t * 0.55) + mouse.vx * 1.8);
+      gl.uniform3f(
+        U.uSphC,
+        sphereCull?.c[0] ?? 0,
+        sphereCull?.c[1] ?? 0,
+        sphereCull?.c[2] ?? 0
+      );
+      gl.uniform1f(U.uSphR, sphereCull?.r ?? 0);
+      gl.uniform1f(U.uFlow, speciesIndex !== undefined && speciesIndex >= 4 ? 0 : 1);
 
       gl.disable(gl.BLEND);
       gl.depthMask(true);
