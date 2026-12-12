@@ -21,6 +21,8 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { SectionsSheet } from "@/components/SectionsSheet";
 import { AmbientSoundToggle } from "@/components/AmbientSoundToggle";
 import { ambientSound } from "@/lib/ambientSound";
+import { sounds } from "@/lib/soundManager";
+import CursorTrail from "@/components/CursorTrail";
 import {
   Pause,
   Play,
@@ -297,6 +299,7 @@ export default function HomePage() {
   }, [music?.isPlaying, music?.title, music?.artist]);
 
   const cycleSpecies = useCallback(() => {
+    sounds.playClick();
     setSpecies((prev) => {
       const next = prev === null ? 0 : (prev + 1) % SCENE_OBJECT_COUNT;
       const defaultPal = SPECIES_DEFAULT_PALETTE[next];
@@ -307,6 +310,7 @@ export default function HomePage() {
   }, []);
 
   const cyclePalette = useCallback(() => {
+    sounds.playClick();
     setPaletteIndex((prev) => {
       const next = (prev + 1) % FLOWER_THEMES.length;
       setTheme(FLOWER_THEMES[next].id);
@@ -315,6 +319,7 @@ export default function HomePage() {
   }, []);
 
   const selectPalette = useCallback((idx: number) => {
+    sounds.playClick();
     setPaletteIndex(idx);
     setTheme(FLOWER_THEMES[idx].id);
   }, []);
@@ -771,17 +776,20 @@ export default function HomePage() {
     >
       {/* Fullscreen Interactive 3D WebGL Flower */}
       {species !== null && (
-        <WebGLCanvas
-          paused={paused}
-          bpm={music?.isPlaying ? music.bpm : 0}
-          speciesIndex={species}
-          paletteIndex={paletteIndex}
-          focusedHotspotId={pinnedId || hoveredId}
-          resetViewSignal={resetViewSignal}
-          didDragRef={didDragRef}
-          onThemeChange={setTheme}
-          hotspotRefs={hotspotRefs}
-        />
+        <>
+          <CursorTrail accentColor={activeTheme.swatch} />
+          <WebGLCanvas
+            paused={paused}
+            bpm={music?.isPlaying ? music.bpm : 0}
+            speciesIndex={species}
+            paletteIndex={paletteIndex}
+            focusedHotspotId={pinnedId || hoveredId}
+            resetViewSignal={resetViewSignal}
+            didDragRef={didDragRef}
+            onThemeChange={setTheme}
+            hotspotRefs={hotspotRefs}
+          />
+        </>
       )}
 
       {/* Subtle Light-Dust Click Sparkles */}

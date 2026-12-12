@@ -65,6 +65,7 @@ export function WebGLCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pausedRef = useRef(paused);
   const bpmRef = useRef(bpm);
+  const speciesRef = useRef(speciesIndex);
   const focusedRef = useRef<string | null>(focusedHotspotId);
   const hotspotRefsRef = useRef(hotspotRefs);
   const cameraRef = useRef({
@@ -79,6 +80,10 @@ export function WebGLCanvas({
   useEffect(() => {
     bpmRef.current = bpm;
   }, [bpm]);
+
+  useEffect(() => {
+    speciesRef.current = speciesIndex;
+  }, [speciesIndex]);
 
   useEffect(() => {
     focusedRef.current = focusedHotspotId;
@@ -143,6 +148,10 @@ export function WebGLCanvas({
     const HAIR: number[] = [];
     const CONN: number[] = [];
     const surfSamples: number[][] = [];
+    
+    let currentSpec = speciesRef.current;
+    let morphVal = 0;
+    let isMorphing = false;
 
     function put(
       arr: number[],
@@ -1011,11 +1020,18 @@ export function WebGLCanvas({
       { id: "github", pos: [0.34, 1.2, -0.3] },
     ];
 
-    function buildScene() {
+    function buildScene(speciesIdx: number) {
       const species =
-        typeof speciesIndex === "number"
-          ? ((speciesIndex % SCENE_OBJECT_COUNT) + SCENE_OBJECT_COUNT) % SCENE_OBJECT_COUNT
+        typeof speciesIdx === "number"
+          ? ((speciesIdx % SCENE_OBJECT_COUNT) + SCENE_OBJECT_COUNT) % SCENE_OBJECT_COUNT
           : Math.floor(Math.random() * SCENE_OBJECT_COUNT);
+      
+      // Reset collections before building
+      PTS.length = 0;
+      HAIR.length = 0;
+      CONN.length = 0;
+      surfSamples.length = 0;
+
       const root = [0.12, -2.5, -0.35];
 
       if (species === 0) {
@@ -1159,13 +1175,15 @@ export function WebGLCanvas({
         }
       }
     }
-    buildScene();
+    buildScene(speciesRef.current);
 
     const VS = `
 attribute vec3 aPos,aCol,aVec; attribute vec2 aSF;
 uniform mat3 uR; uniform float uT,uF,uAsp,uPs,uAlpha,uBias,uHair;
 uniform vec3 uSphC; uniform float uSphR; uniform float uFlow;
+uniform float uPulse, uMorph;
 varying vec4 vC;
+varying float vDist;
 vec3 flow(vec3 p,float t){
   return vec3(
     sin(p.y*1.9+t*0.55)+0.6*sin(p.z*3.1+p.x*1.3+t*0.37),
@@ -1175,6 +1193,15 @@ vec3 flow(vec3 p,float t){
 void main(){
   float s=aSF.x,tip=aSF.y;
   vec3 p=aPos;
+  
+  // Rhythm Pulsing
+  p *= (1.0 + uPulse * 0.02);
+  
+  // Morph Effect: Collapse and Twist
+  float me = sin(uMorph * 3.14159);
+  p *= (1.0 - me * 0.85);
+  p += me * flow(p, uT) * 0.15;
+  
   p+=uFlow*0.045*flow(p,uT);
   p+=uFlow*0.012*flow(p*3.7+4.0,uT*1.9);
   float shimmer=mix(0.0008,0.0035,uFlow);
@@ -1212,10 +1239,11 @@ void main(){
   float w=6.0-q.z;
   gl_Position=vec4(q.x*uF/uAsp,(q.y+0.22)*uF,(-q.z*0.15-uBias)*w,w);
   gl_PointSize=uPs*6.0/w;
+  vDist=length(q.xy)*0.4;
   vC=vec4(aCol*mul,uAlpha*(1.0-0.45*tip));
 }`;
 
-    const FS = `precision mediump float; varying vec4 vC; void main(){ gl_FragColor=vC; }`;
+    const FS = `precision mediump float; varying vec4 vC; varying float vDist; void main(){ vec3 c = vC.rgb; float dist = vDist; float glow = exp(-dist * 0.5) * 0.3; c += glow * vec3(1, 0.9, 0.7); gl_FragColor = vec4(c * (1.0 + dist * 0.2), vC.a); }`;
 
     function sh(type: number, src: string) {
       const s = gl!.createShader(type)!;
@@ -1250,6 +1278,8 @@ void main(){
       "uSphC",
       "uSphR",
       "uFlow",
+      "uPulse",
+      "uMorph",
     ]) {
       U[n] = gl.getUniformLocation(prog, n);
     }
@@ -1387,6 +1417,30 @@ void main(){
       const bpmBoost = bpmRef.current > 0 ? 1 + (bpmRef.current - 90) / 180 : 1;
       if (!pausedRef.current) t += dt * Math.max(0.6, Math.min(1.8, bpmBoost));
 
+      if (speciesRef.current !== currentSpec) {
+        isMorphing = true;
+        morphVal = 0;
+      }
+
+      if (isMorphing) {
+        morphVal += dt * 1.2;
+        if (morphVal >= 0.5 && morphVal < 0.6) {
+          buildScene(speciesRef.current);
+          B.pts = buf(PTS);
+          B.hair = buf(HAIR);
+          B.conn = buf(CONN);
+          morphVal = 0.6;
+        }
+        if (morphVal >= 1.0) {
+          isMorphing = false;
+          morphVal = 0;
+          currentSpec = speciesRef.current;
+        }
+      }
+
+      const beatFreq = bpmRef.current / 60;
+      const pulse = 0.5 + 0.5 * Math.sin(t * Math.PI * 2 * beatFreq);
+
       mouse.x += (mouse.tx - mouse.x) * 0.05;
       mouse.y += (mouse.ty - mouse.y) * 0.05;
       mouse.vx *= 0.92;
@@ -1433,6 +1487,8 @@ void main(){
         Math.max(1.6, (Math.min(cv.height, cv.width * 1.2) / 900) * 2.5 * Math.sqrt(cam.zoom))
       );
       gl.uniform1f(U.uHair, 1.0 + 0.45 * Math.sin(t * 0.55) + mouse.vx * 1.8);
+      gl.uniform1f(U.uPulse, pulse);
+      gl.uniform1f(U.uMorph, isMorphing ? morphVal : 0);
       gl.uniform3f(
         U.uSphC,
         sphereCull?.c[0] ?? 0,
