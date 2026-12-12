@@ -1036,21 +1036,40 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Mobile Live Lyric Strip + Mobile Bottom Docked Hotspot Sheet */}
-      <div className="sm:hidden fixed inset-x-4 bottom-16 z-30 pointer-events-none flex flex-col gap-2">
-        {music?.isPlaying && !pinnedId && (
-          <div
-            data-ui-panel
-            onClick={() => setPinnedId("music")}
-            className="pointer-events-auto px-3 py-2 rounded-xl bg-[#0b0b0e]/90 border border-white/[0.08] backdrop-blur-md flex items-center gap-2 text-xs text-zinc-200"
-          >
-            <Music2 className={`w-3.5 h-3.5 ${activeTheme.accentText} shrink-0`} />
-            <span className="truncate flex-1">
-              {activeLyricText || `${music.title} — ${music.artist}`}
+      {/* Floating Compact Player (Visible when music is playing and no detail is pinned) */}
+      {music?.isPlaying && !pinnedId && (
+        <motion.div
+          initial={{ opacity: 0, y: 20, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 20, scale: 0.95 }}
+          onClick={() => setPinnedId("music")}
+          className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-40 cursor-pointer group px-3 py-2 rounded-2xl bg-[#0b0b0e]/80 border ${activeTheme.borderAccent} backdrop-blur-xl shadow-2xl flex items-center gap-3 transition-all duration-300 hover:bg-[#0b0b0e]/95 hover:scale-105`}
+        >
+          {music.albumImageUrl && (
+            <div className="relative w-10 h-10 rounded-lg overflow-hidden border border-white/10 shrink-0">
+              <img src={music.albumImageUrl} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+              <div className={`absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity`}>
+                <Music2 className={`w-4 h-4 ${activeTheme.accentText}`} />
+              </div>
+            </div>
+          )}
+          <div className="min-w-0 max-w-[180px] sm:max-w-[260px]">
+            <div className="flex items-center gap-2">
+              <p className="text-[11px] font-medium text-zinc-100 truncate leading-none">{music.title}</p>
+              <span className={`w-1 h-1 rounded-full ${activeTheme.dot} animate-pulse`} />
+            </div>
+            <p className="text-[10px] text-zinc-400 truncate leading-none mt-1">{music.artist}</p>
+          </div>
+          <div className="pl-2 border-l border-white/10">
+            <span className={`text-[10px] font-mono text-zinc-500 group-hover:text-zinc-300 transition-colors`}>
+              {formatMs(progressMs)}
             </span>
           </div>
-        )}
+        </motion.div>
+      )}
 
+      {/* Mobile Bottom Docked Hotspot Sheet */}
+      <div className="sm:hidden fixed inset-x-4 bottom-16 z-30 pointer-events-none flex flex-col gap-2">
         <AnimatePresence>
           {pinnedId && (
             <motion.div
